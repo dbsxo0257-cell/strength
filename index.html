@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>운동 기록</title>
-<meta name="claude:search" content="헬스, 유산소, 크로스핏(WOD) 운동을 날짜별로 기록하는 운동 일지 앱입니다. 지난 기록이 자동으로 채워지고, 세트 사이 휴식 타이머와 종목별 그래프가 있습니다. 친구와 서로의 기록을 볼 수 있습니다. 워크아웃 로그, 운동 트래커라고도 부릅니다.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{--bg:#fff;--fg:#1d1f23;--mut:#6b7280;--card:#f3f4f6;--acc:#0f766e;--accfg:#fff;--line:#d1d5db;--warn:#b45309}
 @media(prefers-color-scheme:dark){:root{--bg:#15171a;--fg:#e8eaed;--mut:#9aa0a8;--card:#22262b;--acc:#2dd4bf;--accfg:#06201c;--line:#3a3f46;--warn:#fbbf24}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Malgun Gothic",sans-serif;padding-bottom:90px}
-header{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:12px 14px 4px}
+header{flex-wrap:wrap;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:12px 14px 4px}
 h1{font-size:19px;margin:0}
 main,#tabs,#note{max-width:560px;margin:0 auto;padding:0 14px}
 #tabs{margin-top:6px}
@@ -39,10 +39,11 @@ svg .ln{stroke:var(--acc);fill:none;stroke-width:2}
 svg .dot{fill:var(--acc)}
 svg .pr{fill:none;stroke:var(--warn);stroke-width:2}
 #tm{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--acc);color:var(--accfg);padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
-#tm[hidden],#ov[hidden],#who[hidden],#note[hidden],#toast[hidden]{display:none}
+#tm[hidden],#ov[hidden],#lg[hidden],#who[hidden],#note[hidden],#toast[hidden]{display:none}
 #tmt{font-size:26px;font-weight:700;min-width:96px;text-align:center;font-variant-numeric:tabular-nums}
 #tm button{background:transparent;color:var(--accfg);border-color:var(--accfg)}
-#ov{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
+#ov,#lg{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
+label.filebtn{display:inline-flex;align-items:center;margin:0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px;cursor:pointer}
 .box{background:var(--bg);border-radius:12px;padding:18px;width:100%;max-width:340px}
 #toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px}
 </style>
@@ -50,12 +51,18 @@ svg .pr{fill:none;stroke:var(--warn);stroke-width:2}
 <body>
 <header>
   <h1>운동 기록</h1>
-  <span><select id="who" aria-label="누구의 기록" hidden></select> <button id="rename" aria-label="내 이름 바꾸기" hidden>이름</button></span>
+  <span><select id="who" aria-label="누구의 기록" hidden></select> <button id="rename" aria-label="내 이름 바꾸기" hidden>이름</button> <button id="logout" hidden>로그아웃</button></span>
 </header>
-<div id="note" class="hint warn" hidden>공유가 꺼져 있어요. 기록은 이 기기에만 저장됩니다. (로그인하면 친구와 공유)</div>
+<div id="note" class="hint warn" hidden>로그인 없이 쓰는 중이에요. 기록은 이 기기에만 저장되고 친구와 공유되지 않아요. (로그인하려면 새로고침)</div>
 <div id="tabs"></div>
 <main id="app"></main>
 <div id="tm" hidden><button data-t="-15">-15초</button><span id="tmt">0:00</span><button data-t="15">+15초</button><button data-t="x" aria-label="타이머 닫기">닫기</button></div>
+<div id="lg" hidden><div class="box"><p><b>로그인</b><br><span class="hint">친구와 기록을 공유하려면 로그인하세요. 처음이면 같은 칸에 입력하고 가입을 누르세요.</span></p>
+<input id="em" type="email" autocomplete="email" placeholder="이메일" style="width:100%;margin-bottom:8px">
+<input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)" style="width:100%">
+<p id="lgmsg" class="hint warn" role="status"></p>
+<button class="big" id="lgin">로그인</button><button class="big" id="lgup" style="background:var(--card);color:var(--fg);border-color:var(--line)">가입</button>
+<button class="x" id="lglocal" style="width:100%">로그인 없이 쓰기 (이 기기에만 저장)</button></div></div>
 <div id="ov" hidden><div class="box"><p>친구들에게 보일 이름을 정해 주세요.</p><input id="nm" maxlength="12" placeholder="이름" style="width:100%"><button class="big" id="nmok">저장</button></div></div>
 <div id="toast" hidden></div>
 
@@ -76,31 +83,51 @@ const CAT={lift:['bench','squat','dead','ohp','brow','lat','curl','snatch','cj',
 const CATN={lift:'헬스',cardio:'유산소',cf:'크로스핏'};
 const FMT={ft:'For Time',amrap:'AMRAP',emom:'EMOM'};
 
-// ---------- 저장소: 공유(db) 또는 이 기기(localStorage) ----------
+// ---------- 저장소: Supabase(공유) 또는 이 기기(localStorage) ----------
+// 공개용 키라서 코드에 있어도 안전합니다. 접근 제한은 DB의 행 단위 규칙(RLS)이 맡습니다. (supabase/setup.sql)
+const SB_URL='https://ggxqtrdjphtuhigksciv.supabase.co',SB_KEY='sb_publishable_KAHNJ4EZnx8kLvoxouy1sA_2m-P1s9u';
+let sb=null;try{sb=supabase.createClient(SB_URL,SB_KEY)}catch(e){}
 function localStore(){
-  const K='wk-local';let d;try{d=JSON.parse(localStorage.getItem(K))}catch(e){}d=d||{log:{}};let cb=null;
+  const K='wk-local';let d;try{d=JSON.parse(localStorage.getItem(K))}catch(e){}d=d||{log:{}};
   const save=()=>{try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}};
   return{uid:'me',shared:false,
-    members:f=>{f([{id:'me',name:''}],false);return()=>{}},
-    watch:(u,f)=>{cb=f;f(Object.values(d.log));return()=>{cb=null}},
-    put:async e=>{d.log[e.id]=e;save()},del:async id=>{delete d.log[id];save()},setName:async()=>{}};
+    members:async f=>f([{id:'me',name:''}],false),
+    watch:(u,f)=>{f(Object.values(d.log));return()=>{}},
+    put:async e=>{[].concat(e).forEach(x=>d.log[x.id]=x);save()},del:async id=>{delete d.log[id];save()},setName:async()=>{}};
 }
-async function initStore(){
-  let db=null,user=null,uid=null;
-  try{
-    if(self.claude&&claude.use){
-      const t=new Promise(r=>setTimeout(()=>r(null),10000));
-      [db,user]=await Promise.all([Promise.race([claude.use('db'),t]),Promise.race([claude.use('user'),t])]);
-      if(db&&user)uid=await user.id();
-    }
-  }catch(e){db=null}
-  if(!db||!uid)return localStore();
+function cloudStore(uid){
+  const ok=r=>{if(r.error)throw r.error;return r.data};
   return{uid,shared:true,
-    members:f=>db.collection('wk').onSnapshot(s=>f(s.docs.map(d=>({id:d.id,name:(d.data()||{}).name||''})),!!(s.metadata&&s.metadata.fromCache))),
-    watch:(u,f)=>db.collection('wk/'+u+'/log').onSnapshot(s=>f(s.docs.map(d=>({...d.data(),id:d.id})))),
-    put:e=>db.doc('wk/'+uid+'/log/'+e.id).set(e),
-    del:id=>db.doc('wk/'+uid+'/log/'+id).delete(),
-    setName:n=>db.doc('wk/'+uid).set({name:n})};
+    members:async f=>{const r=await sb.from('profiles').select('id,name');if(r.error)toast('불러오기 실패: '+r.error.message);else f(r.data,false)},
+    watch:(u,f)=>{
+      const load=async()=>{const r=await sb.from('logs').select('id,data').eq('user_id',u);if(r.error)toast('불러오기 실패: '+r.error.message);else f(r.data.map(x=>({...x.data,id:x.id})))};
+      const h=()=>{if(document.visibilityState==='visible')load()};
+      load();document.addEventListener('visibilitychange',h);
+      return()=>document.removeEventListener('visibilitychange',h)},
+    put:async e=>ok(await sb.from('logs').upsert([].concat(e).map(x=>({user_id:uid,id:x.id,data:x})))),
+    del:async id=>ok(await sb.from('logs').delete().eq('user_id',uid).eq('id',id)),
+    setName:async n=>ok(await sb.from('profiles').upsert({id:uid,name:n}))};
+}
+function loginScreen(){return new Promise(res=>{
+  const ov=$('#lg'),say=t=>{$('#lgmsg').textContent=t};ov.hidden=false;
+  const go=async mode=>{
+    const email=$('#em').value.trim(),password=$('#pw').value;
+    if(!email||password.length<6)return say('이메일과 6자 이상의 비밀번호를 입력하세요');
+    say('잠시만요...');
+    let r;try{r=mode==='in'?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password})}catch(e){return say('연결에 실패했어요. 인터넷을 확인하세요')}
+    if(r.error){const m=r.error.message||'';return say(/invalid login/i.test(m)?'이메일 또는 비밀번호가 맞지 않아요':/registered|already/i.test(m)?'이미 가입된 이메일이에요. 로그인을 누르세요':m)}
+    if(!r.data.session)return say('확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인하세요');
+    ov.hidden=true;res(r.data.session);
+  };
+  $('#lgin').onclick=()=>go('in');$('#lgup').onclick=()=>go('up');
+  $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')go('in')});
+  $('#lglocal').onclick=()=>{ov.hidden=true;res('local')};
+})}
+async function initStore(){
+  if(!sb)return localStore();
+  let s=null;try{s=(await sb.auth.getSession()).data.session}catch(e){}
+  if(!s)s=await loginScreen();
+  return s==='local'?localStore():cloudStore(s.user.id);
 }
 
 // ---------- 상태 ----------
@@ -179,16 +206,31 @@ function recView(){
   return h;
 }
 
+const backup=()=>'<h3>백업</h3><div class="row"><button data-a="export">내보내기</button><label class="filebtn">불러오기<input type="file" accept=".json,application/json" id="imp" hidden></label></div><p class="hint">내보낸 파일에는 내 기록 전체가 들어 있어요. 불러오면 같은 기록은 덮어쓰고, 없는 기록만 추가돼요.</p>';
+function exportData(){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,entries},null,1)],{type:'application/json'}));
+  a.download='workout-'+todayStr()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+async function importData(file){
+  try{
+    const j=JSON.parse(await file.text());
+    const ok=(Array.isArray(j.entries)?j.entries:[]).filter(e=>e&&typeof e.id==='string'&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&(
+      e.t==='lift'&&Array.isArray(e.sets)||e.t==='cardio'||e.t==='cf'&&Array.isArray(e.moves)&&typeof e.score==='number'));
+    if(!ok.length)return toast('불러올 기록이 없어요');
+    for(const e of ok){const i=entries.findIndex(x=>x.id===e.id);if(i<0)entries.push(e);else entries[i]=e}
+    render(true);await ST.put(ok);toast(ok.length+'개 불러왔어요');
+  }catch(x){toast('불러오기 실패: 파일을 확인하세요')}
+}
 function listView(){
   const l=[...entries].sort(byDate).reverse().slice(0,150);
-  if(!l.length)return '<p class="hint">기록이 없어요</p>';
+  if(!l.length)return '<p class="hint">기록이 없어요</p>'+(viewing===me?backup():'');
   let last='',h='';
   for(const e of l){try{
     const row=`<div class="card"><b>${esc(eName(e))}</b><span>${esc(resText(e))}</span>${viewing===me?`<button class="x${D.delId===e.id?' ask':''}" data-a="del" data-v="${esc(e.id)}" aria-label="삭제">${D.delId===e.id?'삭제?':'✕'}</button>`:''}</div>`;
     if(e.date!==last){last=e.date;h+=`<h3>${esc(e.date)}</h3>`}
     h+=row;
   }catch(x){}}
-  return h;
+  return h+(viewing===me?backup():'');
 }
 
 const MET={maxw:{n:'최고 무게',f:v=>(+v.toFixed(1))+'kg'},vol:{n:'볼륨',f:v=>Math.round(v)+''},dist:{n:'거리',f:v=>(+v.toFixed(2))+'km'},pace:{n:'페이스',f:v=>mmss(v)+'/km',low:1}};
@@ -259,11 +301,11 @@ function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeou
 // ---------- 저장 동작 ----------
 async function put(e){
   const i=entries.findIndex(x=>x.id===e.id);if(i<0)entries.push(e);else entries[i]=e;render(true);
-  try{await ST.put(e)}catch(x){toast('저장 실패: 쓰기 권한을 확인하세요')}
+  try{await ST.put(e)}catch(x){toast('저장 실패: '+(x.message||'다시 시도하세요'))}
 }
 async function rm(id){
   entries=entries.filter(x=>x.id!==id);render(true);
-  try{await ST.del(id)}catch(x){toast('삭제 실패: 쓰기 권한을 확인하세요')}
+  try{await ST.del(id)}catch(x){toast('삭제 실패: '+(x.message||'다시 시도하세요'))}
 }
 async function save(){
   if(viewing!==me)return;
@@ -307,6 +349,7 @@ function act(a,v){
     case 'save':save();return;
     case 'delset':delSet(+v);return;
     case 'del':del(v);return;
+    case 'export':exportData();return;
     case 'ccat':C.cat=v;C.ex=CAT[v][0];C.metric=v==='lift'?'maxw':'dist';break;
     case 'cex':C.ex=v;break;
     case 'cm':C.metric=v;break;
@@ -316,7 +359,7 @@ function act(a,v){
   render(true);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,b.dataset.v)});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.a&&/SELECT|INPUT/.test(t.tagName))act(t.dataset.a,t.value)});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='imp'){if(t.files[0])importData(t.files[0]);t.value='';return}if(t.dataset&&t.dataset.a&&/SELECT|INPUT/.test(t.tagName))act(t.dataset.a,t.value)});
 document.addEventListener('input',e=>{
   const t=e.target,k=t.dataset&&t.dataset.k;if(!k)return;
   D[k]=t.value;
@@ -349,11 +392,12 @@ function askName(){$('#nm').value=nameOf(me)==='친구'?'':nameOf(me);$('#ov').h
 async function saveName(){
   const n=$('#nm').value.trim().slice(0,12)||'익명';
   $('#ov').hidden=true;
-  try{await ST.setName(n)}catch(e){toast('이름 저장 실패: 쓰기 권한을 확인하세요')}
+  try{await ST.setName(n);loadMembers()}catch(e){toast('이름 저장 실패. 다시 시도하세요')}
 }
 $('#nmok').onclick=saveName;
 $('#nm').addEventListener('keydown',e=>{if(e.key==='Enter')saveName()});
 $('#rename').onclick=askName;
+$('#logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}location.reload()};
 $('#who').onchange=e=>{viewing=e.target.value;watch();render(true)};
 function renderWho(){
   const o=[[me,'내 기록']].concat(members.filter(m=>m.id!==me&&m.name).map(m=>[m.id,m.name]));
@@ -369,15 +413,19 @@ function watch(){
   })||(()=>{});
 }
 
+let loadMembers=()=>{};
 (async()=>{
   render(true);
   ST=await initStore();me=viewing=ST.uid;
-  $('#note').hidden=ST.shared;$('#rename').hidden=!ST.shared;
-  ST.members((list,cache)=>{
-    members=list;renderWho();
-    if(ST.shared&&!cache&&!list.some(m=>m.id===me&&m.name)&&$('#ov').hidden)askName();
+  $('#note').hidden=ST.shared;$('#rename').hidden=$('#logout').hidden=!ST.shared;
+  const onMembers=(list,cache)=>{
+    members=list.map(m=>({id:m.id,name:m.name||''}));renderWho();
+    if(ST.shared&&!cache&&!members.some(m=>m.id===me&&m.name)&&$('#ov').hidden)askName();
     render();
-  });
+  };
+  loadMembers=()=>ST.members(onMembers);
+  loadMembers();
+  document.addEventListener('visibilitychange',()=>{if(ST.shared&&document.visibilityState==='visible')loadMembers()});
   watch();
 })();
 </script>
