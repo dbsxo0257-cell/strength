@@ -9,13 +9,13 @@ Claude 없이 동작하도록 Supabase(로그인+공용 DB)와 GitHub Pages(웹 
 |---|---|---|
 | 웹 주소 | GitHub Pages | 저장소 Settings > Pages > main / root. 주소: `https://dbsxo0257-cell.github.io/strength/` |
 | 로그인·DB | Supabase | 프로젝트 URL은 `index.html` 상단 `SB_URL`. 키는 공개용(publishable)이라 코드에 있어도 안전 |
-| 테이블 | `supabase/setup.sql` | SQL Editor에서 한 번 실행. 표 2개(profiles, logs) + 행 단위 규칙(RLS) |
+| 테이블 | `supabase/01_install.sql`, `02_realtime.sql` | SQL Editor에서 실행. 표 2개(profiles, logs) + 행 단위 규칙(RLS) + 권한. 둘 다 여러 번 실행해도 안전 |
 
 ## Supabase 설정 체크리스트 (직접 해야 함)
-1. `supabase/setup.sql` 실행 (표 만들기 + 로그인 사용자 권한 부여). 이미 표가 있는 프로젝트에서 전체를 다시 실행하면 'already exists'로 전부 취소되니, 마지막 `grant` 두 줄만 따로 실행
+1. `supabase/01_install.sql` 전체 실행 (표·규칙·권한). 다시 실행해도 안전
 2. Authentication > Providers > Email 에서 **Confirm email 끄기** (친구가 메일 확인 없이 바로 가입)
 3. **비밀번호 찾기를 쓰려면** Authentication > URL Configuration 의 **Site URL**을 `https://dbsxo0257-cell.github.io/strength/` 로 바꾸고 Redirect URLs에도 같은 주소 추가. (기본값 localhost 그대로면 메일 링크가 엉뚱한 곳으로 감) 메일은 시간당 발송 횟수 제한이 있음
-4. 실시간 갱신을 쓰려면 SQL Editor에서 `alter publication supabase_realtime add table public.logs;` 한 줄 실행
+4. 실시간 갱신을 쓰려면 `supabase/02_realtime.sql` 실행 (안 해도 60초마다 갱신)
 5. 친구들이 가입을 끝내면 새 가입 허용을 끄기 (Authentication > Sign In / Providers). 안 끄면 링크를 아는 누구나 가입해서 모든 기록을 볼 수 있음
 - `service_role` 키는 절대 코드나 깃허브에 넣지 말 것.
 
@@ -26,7 +26,7 @@ Claude 없이 동작하도록 Supabase(로그인+공용 DB)와 GitHub Pages(웹 
 - 새 기록 알림: 저장 순간 토스트. 헬스=이전 최고 무게 초과, 유산소=최장 거리/최고 페이스(1km 이상), 크로스핏=같은 WOD 최고. 같은 종목의 이전 기록이 있을 때만(첫 기록은 알리지 않음), 같은 값이면 알리지 않음
 - 달력: 월 단위, 운동한 날에 점, 날짜를 누르면 그날 기록, "이 날짜로 기록하기" 버튼
 - 요약: 주간(월~일)/월간, 운동한 날·헬스 세트·총 볼륨·유산소·크로스핏 횟수와 지난 기간 대비
-- 실시간 갱신: Supabase Realtime(`logs` 변경 시 다시 불러옴) + 60초마다 + 탭으로 돌아올 때. Realtime은 `supabase/setup.sql` 맨 끝 `alter publication` 한 줄을 실행해야 켜짐. 안 켜도 60초 주기로 갱신됨
+- 실시간 갱신: Supabase Realtime(`logs` 변경 시 다시 불러옴) + 60초마다 + 탭으로 돌아올 때. Realtime은 `supabase/02_realtime.sql`을 실행해야 켜짐. 안 켜도 60초 주기로 갱신됨
 - 비밀번호 찾기: 로그인 화면 > 메일 링크 > 새 비밀번호 입력
 - 홈 화면 앱(PWA): `manifest.webmanifest`, `sw.js`, `icons/`. 아이콘과 전체 화면만 지원. 오프라인에서 기록 저장은 안 됨(앱 화면만 열림). `sw.js`는 네트워크 우선이라 새 버전이 바로 반영됨
 - 유산소: 거리·시간, 페이스 자동 계산

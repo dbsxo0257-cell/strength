@@ -110,7 +110,7 @@ const CATN={lift:'헬스',cardio:'유산소',cf:'크로스핏'};
 const FMT={ft:'For Time',amrap:'AMRAP',emom:'EMOM'};
 
 // ---------- 저장소: Supabase(공유) 또는 이 기기(localStorage) ----------
-// 공개용 키라서 코드에 있어도 안전합니다. 접근 제한은 DB의 행 단위 규칙(RLS)이 맡습니다. (supabase/setup.sql)
+// 공개용 키라서 코드에 있어도 안전합니다. 접근 제한은 DB의 행 단위 규칙(RLS)이 맡습니다. (supabase/01_install.sql)
 const SB_URL='https://ggxqtrdjphtuhigksciv.supabase.co',SB_KEY='sb_publishable_KAHNJ4EZnx8kLvoxouy1sA_2m-P1s9u';
 const RECOVERING=/type=recovery/.test(location.hash); // 비밀번호 재설정 메일의 링크로 들어온 경우
 let sb=null;try{sb=supabase.createClient(SB_URL,SB_KEY)}catch(e){}
