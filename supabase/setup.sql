@@ -29,3 +29,6 @@ create policy "logs delete"     on logs     for delete to authenticated using (u
 -- 로그인한 사용자가 표를 쓸 수 있게 권한 부여 (이게 없으면 'permission denied' 오류)
 grant select, insert, update, delete on public.profiles to authenticated;
 grant select, insert, update, delete on public.logs     to authenticated;
+
+-- 실시간 갱신(친구가 저장하면 바로 보임). 한 번만 실행. 이미 추가돼 있으면 오류가 나도 무시해도 됨.
+alter publication supabase_realtime add table public.logs;

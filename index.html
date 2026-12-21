@@ -20,7 +20,7 @@ header{flex-wrap:wrap;display:flex;gap:8px;align-items:center;justify-content:sp
 h1{font-size:19px;margin:0}
 main,#tabs,#note{max-width:560px;margin:0 auto;padding:0 14px}
 #tabs{margin-top:6px}
-select,input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+select,input,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
 select{max-width:100%}
 input[type=number]{width:100%;min-width:0}
 button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px;cursor:pointer}
@@ -35,7 +35,8 @@ button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(
 label{display:block;margin:8px 0}
 .sets{padding-left:0;list-style:none;margin:8px 0}
 .sets li,.card{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border-radius:8px;padding:8px 12px;margin:6px 0}
-.card span{color:var(--mut);font-size:14px;margin-left:auto;text-align:right}
+.card b{word-break:keep-all;max-width:50%}
+.card span{color:var(--mut);font-size:14px;margin-left:auto;text-align:right;word-break:keep-all}
 .setbtn{flex:1;text-align:left;background:none;border:none;padding:8px 0;min-height:44px}
 .sets li .row{flex:1;margin:0}
 .x{min-height:36px;padding:2px 10px;background:none;border:none;color:var(--mut)}
@@ -46,6 +47,18 @@ svg text{fill:var(--mut);font-size:10px}
 svg .ln{stroke:var(--acc);fill:none;stroke-width:2}
 svg .dot{fill:var(--acc)}
 svg .pr{fill:none;stroke:var(--warn);stroke-width:2}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin:10px 0}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal i{font-style:normal;font-size:12px;color:var(--mut)}
+.day{padding:0;min-height:44px;position:relative}
+.day.w::after{content:"";position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--acc)}
+.day.td{font-weight:700;border-color:var(--acc)}
+.day.sel{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.day.sel.w::after{background:var(--accfg)}
+.stat{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border-radius:8px;padding:10px 12px;margin:6px 0}
+.stat small{color:var(--mut);display:block}
+.stat b{white-space:nowrap}
+.card.memo span{white-space:pre-wrap}
 #tm{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--acc);color:var(--accfg);padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 #tm[hidden],#ov[hidden],#lg[hidden],#rs[hidden],#who[hidden],#note[hidden],#toast[hidden]{display:none}
 #tmt{font-size:26px;font-weight:700;min-width:96px;text-align:center;font-variant-numeric:tabular-nums}
@@ -116,8 +129,11 @@ function cloudStore(uid){
     watch:(u,f)=>{
       const load=async()=>{const r=await sb.from('logs').select('id,data').eq('user_id',u);if(r.error)toast('불러오기 실패: '+r.error.message);else f(r.data.map(x=>({...x.data,id:x.id})))};
       const h=()=>{if(document.visibilityState==='visible')load()};
+      let tm=null;const later=()=>{clearTimeout(tm);tm=setTimeout(load,300)};
+      const ch=sb.channel('logs-'+u).on('postgres_changes',{event:'*',schema:'public',table:'logs',filter:'user_id=eq.'+u},later).subscribe();
+      const poll=setInterval(h,60000); // 실시간이 안 될 때를 대비한 보험
       load();document.addEventListener('visibilitychange',h);
-      return()=>document.removeEventListener('visibilitychange',h)},
+      return()=>{document.removeEventListener('visibilitychange',h);clearInterval(poll);clearTimeout(tm);sb.removeChannel(ch)}},
     put:async e=>ok(await sb.from('logs').upsert([].concat(e).map(x=>({user_id:uid,id:x.id,data:x})))),
     del:async id=>ok(await sb.from('logs').delete().eq('user_id',uid).eq('id',id)),
     setName:async n=>ok(await sb.from('profiles').upsert({id:uid,name:n}))};
@@ -166,8 +182,10 @@ async function initStore(){
 // ---------- 상태 ----------
 let ST,me,viewing,entries=[],members=[],unsub=()=>{},loaded=false,dirty=false,TAB='rec';
 let rest0=90;try{const r=localStorage.getItem('wk-rest');if(r!==null)rest0=+r}catch(e){}
-const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],w:'',r:'',dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,edit:null,ew:'',er:''};
+const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],w:'',r:'',dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,edit:null,ew:'',er:'',memo:''};
 const C={cat:'lift',ex:'bench',metric:'maxw',wod:''};
+const C2={y:new Date().getFullYear(),m:new Date().getMonth(),sel:todayStr()}; // 달력
+const S2={mode:'w',off:0}; // 요약: 주간/월간, 0=이번 기간
 
 const liftId=(date,ex)=>date+'_'+ex;
 const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0);
@@ -177,8 +195,9 @@ const cfKey=e=>e.fmt+'|'+(e.fmt==='ft'?'':e.cap)+'|'+e.moves.join(',');
 const cfName=e=>FMT[e.fmt]+(e.fmt==='ft'?'':' '+e.cap+'분')+' · '+e.moves.map(k=>EX[k]||k).join('·');
 const nameOf=id=>(members.find(m=>m.id===id)||{}).name||'친구';
 
-function eName(e){return e.t==='cf'?cfName(e):(EX[e.ex]||e.ex)}
+function eName(e){if(e.t==='memo')return '메모';return e.t==='cf'?cfName(e):(EX[e.ex]||e.ex)}
 function resText(e){
+  if(e.t==='memo')return String(e.text||'');
   if(e.t==='lift')return e.sets.map(s=>s[0]+'×'+s[1]).join(' · ');
   if(e.t==='cardio'){const p=e.dist>0&&e.min>0?' ('+mmss(e.min*60/e.dist)+'/km)':'';return(e.dist?e.dist+'km ':'')+(e.min?e.min+'분':'')+p}
   if(e.fmt==='ft')return mmss(e.score);
@@ -198,6 +217,8 @@ function prefill(){
     D.dist=p&&p.dist||'';D.min=p&&p.min||'';
   }
 }
+
+function loadMemo(){const m=entries.find(e=>e.id===D.date+'_memo');D.memo=m&&typeof m.text==='string'?m.text:''}
 
 // ---------- 화면 ----------
 const pills=(items,cur,a)=>'<div class="pills">'+items.map(([k,n])=>`<button class="pill${k===cur?' on':''}" data-a="${a}" data-v="${esc(k)}">${esc(n)}</button>`).join('')+'</div>';
@@ -238,9 +259,11 @@ function recView(){
     }
     h+='<button class="big" data-a="save">저장</button>';
   }
+  h+=`<label>오늘 메모 (컨디션, 아픈 곳 등)<textarea data-k="memo" maxlength="200" rows="2" style="width:100%">${esc(D.memo)}</textarea></label><button data-a="savememo">메모 저장</button>`;
   return h;
 }
 
+const card=e=>`<div class="card${e.t==='memo'?' memo':''}"><b>${esc(eName(e))}</b><span>${esc(resText(e))}</span>${viewing===me?`<button class="x${D.delId===e.id?' ask':''}" data-a="del" data-v="${esc(e.id)}" aria-label="삭제">${D.delId===e.id?'삭제?':'✕'}</button>`:''}</div>`;
 const backup=()=>'<h3>백업</h3><div class="row"><button data-a="export">내보내기</button><label class="filebtn">불러오기<input type="file" accept=".json,application/json" id="imp" hidden></label></div><p class="hint">내보낸 파일에는 내 기록 전체가 들어 있어요. 불러오면 같은 기록은 덮어쓰고, 없는 기록만 추가돼요.</p>';
 function exportData(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,entries},null,1)],{type:'application/json'}));
@@ -250,7 +273,7 @@ async function importData(file){
   try{
     const j=JSON.parse(await file.text());
     const ok=(Array.isArray(j.entries)?j.entries:[]).filter(e=>e&&typeof e.id==='string'&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&(
-      e.t==='lift'&&Array.isArray(e.sets)||e.t==='cardio'||e.t==='cf'&&Array.isArray(e.moves)&&typeof e.score==='number'));
+      e.t==='lift'&&Array.isArray(e.sets)||e.t==='cardio'||e.t==='cf'&&Array.isArray(e.moves)&&typeof e.score==='number'||e.t==='memo'&&typeof e.text==='string'));
     if(!ok.length)return toast('불러올 기록이 없어요');
     for(const e of ok){const i=entries.findIndex(x=>x.id===e.id);if(i<0)entries.push(e);else entries[i]=e}
     render(true);await ST.put(ok);toast(ok.length+'개 불러왔어요');
@@ -261,11 +284,55 @@ function listView(){
   if(!l.length)return '<p class="hint">기록이 없어요</p>'+(viewing===me?backup():'');
   let last='',h='';
   for(const e of l){try{
-    const row=`<div class="card"><b>${esc(eName(e))}</b><span>${esc(resText(e))}</span>${viewing===me?`<button class="x${D.delId===e.id?' ask':''}" data-a="del" data-v="${esc(e.id)}" aria-label="삭제">${D.delId===e.id?'삭제?':'✕'}</button>`:''}</div>`;
+    const row=card(e);
     if(e.date!==last){last=e.date;h+=`<h3>${esc(e.date)}</h3>`}
     h+=row;
   }catch(x){}}
   return h+(viewing===me?backup():'');
+}
+
+const pad=n=>String(n).padStart(2,'0');
+const fd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+function calView(){
+  const W=new Set();entries.forEach(e=>{if(e.date&&e.t!=='memo')W.add(e.date)});
+  const first=new Date(C2.y,C2.m,1).getDay(),days=new Date(C2.y,C2.m+1,0).getDate(),td=todayStr();
+  let h=`<div class="calhead"><button data-a="cprev" aria-label="이전 달">◀</button><b>${C2.y}년 ${C2.m+1}월</b><button data-a="cnext" aria-label="다음 달">▶</button></div><div class="cal">`+[...'일월화수목금토'].map(x=>`<i>${x}</i>`).join('')+'<span></span>'.repeat(first);
+  for(let d=1;d<=days;d++){const k=C2.y+'-'+pad(C2.m+1)+'-'+pad(d);h+=`<button class="day${W.has(k)?' w':''}${k===C2.sel?' sel':''}${k===td?' td':''}" data-a="cday" data-v="${k}">${d}</button>`}
+  h+='</div><h3>'+esc(C2.sel)+'</h3>';
+  const L=entries.filter(e=>e.date===C2.sel).sort(byDate);
+  h+=L.length?L.map(e=>{try{return card(e)}catch(x){return ''}}).join(''):'<p class="hint">기록이 없어요</p>';
+  if(viewing===me)h+='<button class="big" data-a="cgo">이 날짜로 기록하기</button>';
+  return h;
+}
+function period(mode,off){
+  const t=new Date();t.setHours(12,0,0,0);
+  if(mode==='w'){const a=new Date(t);a.setDate(t.getDate()-((t.getDay()+6)%7)+off*7);const b=new Date(a);b.setDate(a.getDate()+6);return[fd(a),fd(b)]} // 주는 월요일 시작
+  return[fd(new Date(t.getFullYear(),t.getMonth()+off,1,12)),fd(new Date(t.getFullYear(),t.getMonth()+off+1,0,12))];
+}
+function stats(a,b){
+  const s={days:new Set(),sets:0,vol:0,km:0,min:0,wod:0};
+  entries.forEach(e=>{
+    if(!e.date||e.date<a||e.date>b||e.t==='memo')return;
+    try{
+      if(e.t==='lift')e.sets.forEach(x=>{s.sets++;s.vol+=(+x[0]||0)*(+x[1]||0)});
+      else if(e.t==='cardio'){s.km+=+e.dist||0;s.min+=+e.min||0}
+      else if(e.t==='cf')s.wod++;
+      else return;
+      s.days.add(e.date);
+    }catch(x){}
+  });
+  s.d=s.days.size;return s;
+}
+const stat=(n,v,c)=>`<div class="stat"><span>${n}<small>${esc(c)}</small></span><b>${esc(v)}</b></div>`;
+function sumView(){
+  const[a,b]=period(S2.mode,S2.off),[pa,pb]=period(S2.mode,S2.off-1),s=stats(a,b),p=stats(pa,pb),w=S2.mode==='w'?'지난주':'지난달';
+  const dl=(x,y,u)=>{const d=Math.round((x-y)*10)/10;return w+' 대비 '+(d>0?'+':'')+d+u};
+  const title=S2.mode==='w'?md(a)+' ~ '+md(b):a.slice(0,4)+'년 '+(+a.slice(5,7))+'월';
+  return pills([['w','주간'],['m','월간']],S2.mode,'sm')
+   +`<div class="calhead"><button data-a="sprev" aria-label="이전">◀</button><b>${esc(title)}${S2.off===0?' (이번)':''}</b><button data-a="snext" aria-label="다음"${S2.off>=0?' disabled':''}>▶</button></div>`
+   +stat('운동한 날',s.d+'일',dl(s.d,p.d,'일'))+stat('헬스 세트',s.sets+'세트',dl(s.sets,p.sets,'세트'))
+   +stat('총 볼륨',Math.round(s.vol).toLocaleString()+'kg',dl(Math.round(s.vol),Math.round(p.vol),'kg'))
+   +stat('유산소',(+s.km.toFixed(1))+'km · '+Math.round(s.min)+'분',dl(s.km,p.km,'km'))+stat('크로스핏',s.wod+'회',dl(s.wod,p.wod,'회'));
 }
 
 const MET={maxw:{n:'최고 무게',f:v=>(+v.toFixed(1))+'kg'},vol:{n:'볼륨',f:v=>Math.round(v)+''},dist:{n:'거리',f:v=>(+v.toFixed(2))+'km'},pace:{n:'페이스',f:v=>mmss(v)+'/km',low:1}};
@@ -321,17 +388,17 @@ function chartView(){
 
 function render(force){
   const a=document.activeElement;
-  if(!force&&a&&a.closest&&a.closest('#app')&&/INPUT|SELECT/.test(a.tagName)){dirty=true;return}
+  if(!force&&a&&a.closest&&a.closest('#app')&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){dirty=true;return}
   dirty=false;
   const mine=viewing===me;
   if(!mine&&TAB==='rec')TAB='list';
-  $('#tabs').innerHTML=pills([...(mine?[['rec','기록']]:[]),['list','목록'],['chart','그래프']],TAB,'tab');
-  let body;try{body=TAB==='rec'?recView():TAB==='list'?listView():chartView()}catch(e){body='<p class="hint">표시할 수 없는 기록이 있어요</p>'}
+  $('#tabs').innerHTML=pills([...(mine?[['rec','기록']]:[]),['list','목록'],['cal','달력'],['sum','요약'],['chart','그래프']],TAB,'tab');
+  let body;try{body=TAB==='rec'?recView():TAB==='list'?listView():TAB==='cal'?calView():TAB==='sum'?sumView():chartView()}catch(e){body='<p class="hint">표시할 수 없는 기록이 있어요</p>'}
   $('#app').innerHTML=(mine?'':`<p class="hint">${esc(nameOf(viewing))} 님의 기록 (보기 전용)</p>`)+body;
 }
-document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(dirty&&!(a&&a.closest&&a.closest('#app')&&/INPUT|SELECT/.test(a.tagName)))render()},60));
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(dirty&&!(a&&a.closest&&a.closest('#app')&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))render()},60));
 
-function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms||2200)}
 
 // ---------- 저장 동작 ----------
 async function put(e){
@@ -342,20 +409,42 @@ async function rm(id){
   entries=entries.filter(x=>x.id!==id);render(true);
   try{await ST.del(id)}catch(x){toast('삭제 실패: '+(x.message||'다시 시도하세요'))}
 }
+// 새 기록 판단: 같은 종목에 이전 기록이 있을 때만 (첫 기록은 알리지 않음)
+function prLift(ex,w){
+  let mx=0;entries.forEach(e=>{if(e.t==='lift'&&e.ex===ex&&Array.isArray(e.sets))e.sets.forEach(x=>{mx=Math.max(mx,+x[0]||0)})});
+  return mx>0&&w>mx;
+}
+function prCardio(ex,dist,min){
+  const l=entries.filter(e=>e.t==='cardio'&&e.ex===ex),m=[];
+  const md0=Math.max(0,...l.map(e=>+e.dist||0));if(md0>0&&dist>md0)m.push('최장 거리 '+dist+'km');
+  const ps=l.filter(e=>e.dist>=1&&e.min>0).map(e=>e.min*60/e.dist);
+  if(ps.length&&dist>=1&&min>0&&min*60/dist<Math.min(...ps))m.push('최고 페이스 '+mmss(min*60/dist)+'/km');
+  return m.join(' · ');
+}
+const prCf=e=>{const same=entries.filter(x=>x.t==='cf'&&Array.isArray(x.moves)&&cfKey(x)===cfKey(e));return same.length>0&&same.every(x=>better(e.fmt,e.score,x.score))};
+async function saveMemo(){
+  const text=String(D.memo||'').trim().slice(0,200),id=D.date+'_memo',cur=entries.find(e=>e.id===id);
+  if(!text){if(!cur)return toast('메모를 입력하세요');await rm(id);D.memo='';return toast('메모를 지웠어요')}
+  await put({id,t:'memo',date:D.date,text,ts:Date.now()});toast('메모를 저장했어요');
+}
 async function save(){
   if(viewing!==me)return;
   if(D.cat==='lift'){
     const w=num(D.w),r=num(D.r);if(r<=0)return toast('횟수를 입력하세요');
     const id=liftId(D.date,D.ex),cur=entries.find(e=>e.id===id);
+    const pr=prLift(D.ex,w);
     await put(cur?{...cur,sets:[...cur.sets,[w,r]]}:{id,t:'lift',date:D.date,ex:D.ex,sets:[[w,r]],ts:Date.now()});
-    startRest();
+    startRest();if(pr)toast('새 기록! '+EX[D.ex]+' '+w+'kg',4000);
   }else if(D.cat==='cardio'){
     const dist=num(D.dist),min=num(D.min);if(dist<=0&&min<=0)return toast('거리나 시간을 입력하세요');
-    await put({id:D.date+'_'+D.ex+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:'cardio',date:D.date,ex:D.ex,dist,min,ts:Date.now()});toast('저장했어요');
+    const pr=prCardio(D.ex,dist,min);
+    await put({id:D.date+'_'+D.ex+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:'cardio',date:D.date,ex:D.ex,dist,min,ts:Date.now()});
+    pr?toast('새 기록! '+EX[D.ex]+' '+pr,4000):toast('저장했어요');
   }else{
     const e=cfBuild();if(typeof e==='string')return toast(e);
     D.tm=D.ts=D.rounds=D.reps=D.done='';
-    await put(e);toast('저장했어요');
+    const pr=prCf(e);
+    await put(e);pr?toast('새 기록! '+cfName(e)+' '+resText(e),4000):toast('저장했어요');
   }
 }
 function cfBuild(){
@@ -389,13 +478,21 @@ function act(a,v){
     case 'tab':TAB=v;break;
     case 'cat':D.cat=v;if(v!=='cf')D.ex=CAT[v][0];prefill();break;
     case 'ex':D.ex=v;prefill();break;
-    case 'date':if(v){D.date=v;prefill()}break;
+    case 'date':if(v){D.date=v;prefill();loadMemo()}break;
     case 'fmt':D.fmt=v;break;
     case 'mv':D.moves=D.moves.includes(v)?D.moves.filter(k=>k!==v):[...D.moves,v];break;
     case 'save':save();return;
     case 'delset':delSet(+v);return;
     case 'del':del(v);return;
     case 'export':exportData();return;
+    case 'savememo':saveMemo();return;
+    case 'cprev':C2.m--;if(C2.m<0){C2.m=11;C2.y--}break;
+    case 'cnext':C2.m++;if(C2.m>11){C2.m=0;C2.y++}break;
+    case 'cday':C2.sel=v;break;
+    case 'cgo':D.date=C2.sel;prefill();loadMemo();TAB='rec';break;
+    case 'sm':S2.mode=v;S2.off=0;break;
+    case 'sprev':S2.off--;break;
+    case 'snext':if(S2.off<0)S2.off++;break;
     case 'editset':editSet(+v);break;
     case 'saveedit':saveEdit();return;
     case 'canceledit':D.edit=null;break;
@@ -473,7 +570,7 @@ function watch(){
   unsub();entries=[];loaded=false;
   unsub=ST.watch(viewing,list=>{
     entries=list.filter(e=>e&&typeof e==='object');
-    if(!loaded){loaded=true;if(viewing===me)prefill()}
+    if(!loaded){loaded=true;if(viewing===me){prefill();loadMemo()}}
     render();
   })||(()=>{});
 }
