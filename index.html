@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>운동 기록</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f766e">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="운동기록">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{--bg:#fff;--fg:#1d1f23;--mut:#6b7280;--card:#f3f4f6;--acc:#0f766e;--accfg:#fff;--line:#d1d5db;--warn:#b45309}
@@ -30,6 +36,8 @@ label{display:block;margin:8px 0}
 .sets{padding-left:0;list-style:none;margin:8px 0}
 .sets li,.card{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border-radius:8px;padding:8px 12px;margin:6px 0}
 .card span{color:var(--mut);font-size:14px;margin-left:auto;text-align:right}
+.setbtn{flex:1;text-align:left;background:none;border:none;padding:8px 0;min-height:44px}
+.sets li .row{flex:1;margin:0}
 .x{min-height:36px;padding:2px 10px;background:none;border:none;color:var(--mut)}
 .x.ask{color:var(--warn);font-weight:600}
 h3{font-size:14px;color:var(--mut);margin:18px 0 4px}
@@ -39,10 +47,10 @@ svg .ln{stroke:var(--acc);fill:none;stroke-width:2}
 svg .dot{fill:var(--acc)}
 svg .pr{fill:none;stroke:var(--warn);stroke-width:2}
 #tm{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--acc);color:var(--accfg);padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
-#tm[hidden],#ov[hidden],#lg[hidden],#who[hidden],#note[hidden],#toast[hidden]{display:none}
+#tm[hidden],#ov[hidden],#lg[hidden],#rs[hidden],#who[hidden],#note[hidden],#toast[hidden]{display:none}
 #tmt{font-size:26px;font-weight:700;min-width:96px;text-align:center;font-variant-numeric:tabular-nums}
 #tm button{background:transparent;color:var(--accfg);border-color:var(--accfg)}
-#ov,#lg{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
+#ov,#lg,#rs{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
 label.filebtn{display:inline-flex;align-items:center;margin:0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px;cursor:pointer}
 .box{background:var(--bg);border-radius:12px;padding:18px;width:100%;max-width:340px}
 #toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px}
@@ -62,7 +70,12 @@ label.filebtn{display:inline-flex;align-items:center;margin:0;background:var(--c
 <input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)" style="width:100%">
 <p id="lgmsg" class="hint warn" role="status"></p>
 <button class="big" id="lgin">로그인</button><button class="big" id="lgup" style="background:var(--card);color:var(--fg);border-color:var(--line)">가입</button>
+<button class="x" id="lgforgot" style="width:100%">비밀번호를 잊었어요</button>
 <button class="x" id="lglocal" style="width:100%">로그인 없이 쓰기 (이 기기에만 저장)</button></div></div>
+<div id="rs" hidden><div class="box"><p><b>새 비밀번호</b></p>
+<input id="npw" type="password" autocomplete="new-password" placeholder="새 비밀번호 (6자 이상)" style="width:100%">
+<p id="rsmsg" class="hint warn" role="status"></p>
+<button class="big" id="rsok">저장</button></div></div>
 <div id="ov" hidden><div class="box"><p>친구들에게 보일 이름을 정해 주세요.</p><input id="nm" maxlength="12" placeholder="이름" style="width:100%"><button class="big" id="nmok">저장</button></div></div>
 <div id="toast" hidden></div>
 
@@ -86,6 +99,7 @@ const FMT={ft:'For Time',amrap:'AMRAP',emom:'EMOM'};
 // ---------- 저장소: Supabase(공유) 또는 이 기기(localStorage) ----------
 // 공개용 키라서 코드에 있어도 안전합니다. 접근 제한은 DB의 행 단위 규칙(RLS)이 맡습니다. (supabase/setup.sql)
 const SB_URL='https://ggxqtrdjphtuhigksciv.supabase.co',SB_KEY='sb_publishable_KAHNJ4EZnx8kLvoxouy1sA_2m-P1s9u';
+const RECOVERING=/type=recovery/.test(location.hash); // 비밀번호 재설정 메일의 링크로 들어온 경우
 let sb=null;try{sb=supabase.createClient(SB_URL,SB_KEY)}catch(e){}
 function localStore(){
   const K='wk-local';let d;try{d=JSON.parse(localStorage.getItem(K))}catch(e){}d=d||{log:{}};
@@ -108,6 +122,16 @@ function cloudStore(uid){
     del:async id=>ok(await sb.from('logs').delete().eq('user_id',uid).eq('id',id)),
     setName:async n=>ok(await sb.from('profiles').upsert({id:uid,name:n}))};
 }
+function resetScreen(){return new Promise(res=>{
+  const ov=$('#rs'),say=t=>{$('#rsmsg').textContent=t};ov.hidden=false;
+  const go=async()=>{
+    const pw=$('#npw').value;if(pw.length<6)return say('6자 이상 입력하세요');
+    let r;try{r=await sb.auth.updateUser({password:pw})}catch(e){return say('연결에 실패했어요')}
+    if(r.error)return say(r.error.message);
+    history.replaceState(null,'',location.pathname);ov.hidden=true;res();
+  };
+  $('#rsok').onclick=go;$('#npw').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+})}
 function loginScreen(){return new Promise(res=>{
   const ov=$('#lg'),say=t=>{$('#lgmsg').textContent=t};ov.hidden=false;
   const go=async mode=>{
@@ -122,18 +146,27 @@ function loginScreen(){return new Promise(res=>{
   $('#lgin').onclick=()=>go('in');$('#lgup').onclick=()=>go('up');
   $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')go('in')});
   $('#lglocal').onclick=()=>{ov.hidden=true;res('local')};
+  $('#lgforgot').onclick=async()=>{
+    const email=$('#em').value.trim();if(!email)return say('위 칸에 이메일을 먼저 입력하세요');
+    say('잠시만요...');
+    try{
+      const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+      say(r.error?(/rate|seconds/i.test(r.error.message)?'잠시 후 다시 시도하세요. 메일은 짧은 시간에 여러 번 보낼 수 없어요':r.error.message):'메일을 보냈어요. 메일의 링크를 누르면 새 비밀번호를 정할 수 있어요');
+    }catch(e){say('연결에 실패했어요. 인터넷을 확인하세요')}
+  };
 })}
 async function initStore(){
   if(!sb)return localStore();
   let s=null;try{s=(await sb.auth.getSession()).data.session}catch(e){}
   if(!s)s=await loginScreen();
+  else if(RECOVERING)await resetScreen();
   return s==='local'?localStore():cloudStore(s.user.id);
 }
 
 // ---------- 상태 ----------
 let ST,me,viewing,entries=[],members=[],unsub=()=>{},loaded=false,dirty=false,TAB='rec';
 let rest0=90;try{const r=localStorage.getItem('wk-rest');if(r!==null)rest0=+r}catch(e){}
-const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],w:'',r:'',dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null};
+const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],w:'',r:'',dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,edit:null,ew:'',er:''};
 const C={cat:'lift',ex:'bench',metric:'maxw',wod:''};
 
 const liftId=(date,ex)=>date+'_'+ex;
@@ -177,7 +210,9 @@ function recView(){
     const t=entries.find(e=>e.id===liftId(D.date,D.ex)),p=lastLift(D.ex,D.date);
     h+=sel(CAT.lift.map(k=>[k,EX[k]]),D.ex,'ex');
     h+=`<p class="hint">${p?`지난 기록 (${md(p.date)}): ${esc(resText(p))}`:'아직 기록이 없어요'}</p>`;
-    h+='<ol class="sets">'+(t?t.sets:[]).map((s,i)=>`<li>${i+1}세트 &nbsp;${s[0]}kg × ${s[1]}회<button class="x" data-a="delset" data-v="${i}" aria-label="${i+1}세트 삭제">✕</button></li>`).join('')+'</ol>';
+    h+='<ol class="sets">'+(t?t.sets:[]).map((s,i)=>D.edit===i
+      ?`<li><div class="row"><input type="number" inputmode="decimal" min="0" step="any" data-k="ew" value="${esc(D.ew)}" aria-label="무게(kg)"> × <input type="number" inputmode="numeric" min="0" step="1" data-k="er" value="${esc(D.er)}" aria-label="횟수"></div><button class="x ask" data-a="saveedit">저장</button><button class="x" data-a="canceledit">취소</button></li>`
+      :`<li><button class="setbtn" data-a="editset" data-v="${i}" aria-label="${i+1}세트 수정">${i+1}세트 &nbsp;${s[0]}kg × ${s[1]}회</button><button class="x" data-a="delset" data-v="${i}" aria-label="${i+1}세트 삭제">✕</button></li>`).join('')+'</ol>';
     h+=`<div class="row"><label>무게(kg)<input type="number" inputmode="decimal" min="0" step="any" data-k="w" value="${esc(D.w)}"></label><label>횟수<input type="number" inputmode="numeric" min="0" step="1" data-k="r" value="${esc(D.r)}"></label></div>`;
     h+='<button class="big" data-a="save">세트 저장 · 휴식 시작</button>';
     h+=`<label>휴식 시간 <select data-k="rest">${[[0,'안 함'],[60,'1분'],[90,'1분 30초'],[120,'2분'],[180,'3분']].map(([s,n])=>`<option value="${s}"${+D.rest===s?' selected':''}>${n}</option>`).join('')}</select></label>`;
@@ -336,9 +371,20 @@ async function delSet(i){
   const sets=cur.sets.filter((_,j)=>j!==i);
   if(sets.length)await put({...cur,sets});else await rm(cur.id);
 }
+function editSet(i){
+  const cur=entries.find(e=>e.id===liftId(D.date,D.ex)),x=cur&&cur.sets[i];if(!x)return;
+  D.edit=i;D.ew=x[0];D.er=x[1];
+}
+async function saveEdit(){
+  const cur=entries.find(e=>e.id===liftId(D.date,D.ex));if(!cur||D.edit===null)return;
+  const r=num(D.er);if(r<=0)return toast('횟수를 입력하세요');
+  const i=D.edit;D.edit=null;
+  await put({...cur,sets:cur.sets.map((x,j)=>j===i?[num(D.ew),r]:x)});
+}
 async function del(id){if(D.delId===id){D.delId=null;await rm(id)}else{D.delId=id;render(true)}}
 
 function act(a,v){
+  if(!/edit/.test(a))D.edit=null;
   switch(a){
     case 'tab':TAB=v;break;
     case 'cat':D.cat=v;if(v!=='cf')D.ex=CAT[v][0];prefill();break;
@@ -350,6 +396,9 @@ function act(a,v){
     case 'delset':delSet(+v);return;
     case 'del':del(v);return;
     case 'export':exportData();return;
+    case 'editset':editSet(+v);break;
+    case 'saveedit':saveEdit();return;
+    case 'canceledit':D.edit=null;break;
     case 'ccat':C.cat=v;C.ex=CAT[v][0];C.metric=v==='lift'?'maxw':'dist';break;
     case 'cex':C.ex=v;break;
     case 'cm':C.metric=v;break;
@@ -367,24 +416,40 @@ document.addEventListener('input',e=>{
 });
 
 // ---------- 휴식 타이머 ----------
-let T=null,tick=null,actx=null;
+// 끝나는 시각(T.end)을 기준으로 계산하므로 화면이 꺼져 있다 켜져도 남은 시간이 맞다.
+// 화면을 켜 둔 채로 두려고 wake lock을 쓴다. 잠금 화면에서는 소리가 안 날 수 있다. (shortcut: 푸시 알림 없음)
+let T=null,tick=null,actx=null,wl=null;
+async function keepAwake(on){
+  try{
+    if(on&&navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}
+    else if(!on&&wl){const w=wl;wl=null;await w.release()}
+  }catch(e){}
+}
 function startRest(){
   const s=+D.rest;if(!s)return;
   try{actx=actx||new(self.AudioContext||self.webkitAudioContext)();actx.resume()}catch(e){}
-  T={end:Date.now()+s*1000};$('#tm').hidden=false;clearInterval(tick);tick=setInterval(tt,250);tt();
+  T={end:Date.now()+s*1000,done:false};$('#tm').hidden=false;keepAwake(true);runTick();
 }
+function runTick(){clearInterval(tick);tick=setInterval(tt,250);tt()}
+function closeRest(){clearInterval(tick);$('#tm').hidden=true;T=null;keepAwake(false)}
 function tt(){
+  if(!T)return;
   const s=Math.ceil((T.end-Date.now())/1000);
-  if(s>0){$('#tmt').textContent=mmss(s);return}
-  clearInterval(tick);$('#tmt').textContent='휴식 끝!';
-  try{[0,.3,.6].forEach(o=>{const c=actx.currentTime+o,os=actx.createOscillator(),g=actx.createGain();os.frequency.value=880;g.gain.setValueAtTime(.2,c);g.gain.exponentialRampToValueAtTime(.001,c+.2);os.connect(g);g.connect(actx.destination);os.start(c);os.stop(c+.2)})}catch(e){}
+  if(s>0){T.done=false;$('#tmt').textContent=mmss(s);return}
+  clearInterval(tick);$('#tmt').textContent='휴식 끝!';keepAwake(false);
+  if(T.done)return;T.done=true;
+  try{actx.resume();[0,.3,.6].forEach(o=>{const c=actx.currentTime+o,os=actx.createOscillator(),g=actx.createGain();os.frequency.value=880;g.gain.setValueAtTime(.2,c);g.gain.exponentialRampToValueAtTime(.001,c+.2);os.connect(g);g.connect(actx.destination);os.start(c);os.stop(c+.2)})}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}
-  const end=T.end;setTimeout(()=>{if(T&&T.end===end)$('#tm').hidden=true},4000);
+  const end=T.end;setTimeout(()=>{if(T&&T.end===end)closeRest()},4000);
 }
 $('#tm').addEventListener('click',e=>{
-  const d=e.target.dataset&&e.target.dataset.t;if(!d)return;
-  if(d==='x'){clearInterval(tick);$('#tm').hidden=true;T=null;return}
-  T.end=Math.max(T.end,Date.now())+d*1000;clearInterval(tick);tick=setInterval(tt,250);tt();
+  const d=e.target.dataset&&e.target.dataset.t;if(!d||!T)return;
+  if(d==='x')return closeRest();
+  T.end=Math.max(T.end,Date.now())+d*1000;T.done=false;keepAwake(true);runTick();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||!T)return;
+  if(!T.done)keepAwake(true);tt();if(!T.done)runTick();
 });
 
 // ---------- 이름 / 친구 ----------
@@ -413,6 +478,7 @@ function watch(){
   })||(()=>{});
 }
 
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 let loadMembers=()=>{};
 (async()=>{
   render(true);
