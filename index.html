@@ -362,8 +362,10 @@ const liftId=(date,ex)=>date+'_'+ex;
 const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0);
 const exList=ex=>entries.filter(e=>e.ex===ex).sort(byDate);
 const lastLift=(ex,date)=>{const l=exList(ex).filter(e=>e.t==='lift'&&e.date<date);return l[l.length-1]};
-const cfKey=e=>e.fmt+'|'+(e.fmt==='ft'?'':e.cap)+'|'+e.moves.join(',')+(e.bm?'|'+e.bm:'');
-const cfName=e=>e.bm&&BM[e.bm]?BM[e.bm].n+' · '+FMT[e.fmt]+(e.fmt==='ft'?'':' '+e.cap+'분'):FMT[e.fmt]+(e.fmt==='ft'?'':' '+e.cap+'분')+' · '+e.moves.map(k=>EX[k]||k).join('·');
+const ftR=e=>+e.rounds>0?+e.rounds:0; // For Time 라운드 수(선택). 라운드가 다르면 다른 WOD로 묶음
+const cfKey=e=>e.fmt+'|'+(e.fmt==='ft'?(ftR(e)||''):e.cap)+'|'+e.moves.join(',')+(e.bm?'|'+e.bm:'');
+const cfSfx=e=>e.fmt==='ft'?(ftR(e)?' '+ftR(e)+'라운드':''):' '+e.cap+'분';
+const cfName=e=>e.bm&&BM[e.bm]?BM[e.bm].n+' · '+FMT[e.fmt]+cfSfx(e):FMT[e.fmt]+cfSfx(e)+' · '+e.moves.map(k=>EX[k]||k).join('·');
 const nameOf=id=>(members.find(m=>m.id===id)||{}).name||'친구';
 
 function mvText(e){ // 크로스핏 동작별 중량·개수. 친구 기록일 수 있어 숫자만 믿음
@@ -496,11 +498,11 @@ function recView(){
     h+='<div class="panel">';
     const mv=CAT.cf.filter(k=>D.moves.includes(k));
     if(mv.length)h+='<p class="hint">동작별 중량·개수 (적고 싶은 것만)</p>'+mv.map(k=>{const m=D.mvd[k]||{};return `<div class="mvr"><span>${esc(EX[k])}</span>`+[['w','kg'],['r','개']].map(([f,u])=>`<input type="number" inputmode="decimal" min="0" step="any" placeholder="${u}" aria-label="${esc(EX[k])} ${f==='w'?'중량(kg)':'개수'}" data-mv="${k}" data-f="${f}" value="${esc(m[f]||'')}">`).join('')+'</div>'}).join('');
-    if(D.fmt==='ft')h+=`<div class="row">${field('tm','분','1')}${field('ts','초','1')}</div>`;
+    if(D.fmt==='ft')h+=`<div class="row">${field('tm','분','1')}${field('ts','초','1')}${field('rounds','라운드(선택)','1')}</div>`;
     else if(D.fmt==='amrap')h+=`<div class="row">${D.bm?'':field('lim','제한(분)')}${field('rounds','라운드','1')}${field('reps','추가 횟수','1')}</div>`;
     else h+=`<div class="row">${D.bm?'':field('lim','총 시간(분)','1')}${field('done','완료한 분(비우면 전부)','1')}</div>`;
     if(mv.length){
-      const key=D.fmt+'|'+(D.fmt==='ft'?'':num(D.lim))+'|'+mv.join(',')+(D.bm?'|'+D.bm:'');
+      const key=D.fmt+'|'+(D.fmt==='ft'?(num(D.rounds)>0?num(D.rounds):''):num(D.lim))+'|'+mv.join(',')+(D.bm?'|'+D.bm:'');
       const same=entries.filter(e=>e.t==='cf'&&cfKey(e)===key).sort(byDate);
       if(same.length){
         const l=same[same.length-1];let b=same[0];same.forEach(e=>{if(better(e.fmt,e.score,b.score))b=e});
@@ -850,7 +852,7 @@ function cfBuild(){
   const e={id:D.date+'_cf_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:'cf',date:D.date,fmt:D.fmt,moves:mv,ts:Date.now()};
   if(D.bm&&BM[D.bm])e.bm=D.bm;
   const d={};mv.forEach(k=>{const m=D.mvd[k]||{},w=num(m.w),r=num(m.r);if(w>0||r>0)d[k]={w,r}});if(Object.keys(d).length)e.mvd=d; // 동작별 중량·개수(선택). WOD 묶음 키(cfKey)에는 안 넣음
-  if(D.fmt==='ft'){const s=num(D.tm)*60+num(D.ts);if(s<=0)return '시간을 입력하세요';e.score=s}
+  if(D.fmt==='ft'){const s=num(D.tm)*60+num(D.ts);if(s<=0)return '시간을 입력하세요';e.score=s;if(num(D.rounds)>0)e.rounds=num(D.rounds)}
   else if(D.fmt==='amrap'){const lim=num(D.lim),R=num(D.rounds),P=num(D.reps);if(lim<=0)return '제한 시간을 입력하세요';if(R+P<=0)return '결과를 입력하세요';Object.assign(e,{cap:lim,rounds:R,reps:P,score:R*1000+P})}
   else{const lim=num(D.lim);if(lim<=0)return '총 시간을 입력하세요';const d=num(D.done);e.cap=lim;e.score=d?Math.min(d,lim):lim}
   return e;
