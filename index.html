@@ -84,6 +84,16 @@ button.stat:active,.srow .sn:active{transform:scale(.98)}
 #ov,#lg{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
 label.filebtn{display:inline-flex;align-items:center;margin:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:9px 12px;min-height:44px;cursor:pointer}
 .box{background:var(--bg);border-radius:var(--rp);padding:20px;width:100%;max-width:340px}
+#ss{position:fixed;inset:0;z-index:12}
+.ssb{position:absolute;inset:0;background:#0007}
+.ssp{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:70dvh;display:flex;flex-direction:column;background:var(--card);border-radius:var(--rp) var(--rp) 0 0;padding:10px 14px calc(12px + env(safe-area-inset-bottom));animation:ssup .24s cubic-bezier(.2,.9,.3,1)}
+#sst{font-weight:700;font-size:16px;text-align:center;padding:6px 0 10px}#sst:empty{display:none}
+#ssl{overflow-y:auto;overscroll-behavior:contain}
+.ssg{color:var(--mut);font-size:13px;font-weight:600;padding:12px 4px 4px}
+.ssi{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;border-radius:var(--r);background:none;padding:12px 10px;min-height:48px;font-size:16px}
+.ssi.on{background:var(--soft);color:var(--acc);font-weight:700}.ssi.on::after{content:'✓'}
+@keyframes ssup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+select{pointer-events:none} /* 기기 기본 선택 팝업 대신 아래 시트(#ss)를 씀. 눌림은 좌표로 찾음 */
 #toast{position:fixed;z-index:9;left:14px;right:14px;max-width:532px;margin:0 auto;bottom:140px;background:var(--fg);color:var(--bg);padding:13px 18px;border-radius:var(--r);font-size:14px;font-weight:600;animation:snack .26s cubic-bezier(.2,.9,.3,1)}
 #toast.out{opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
@@ -106,9 +116,13 @@ svg.ic{width:22px;height:22px;background:none;fill:none;stroke:currentColor;stro
 .kv{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:10px 0;margin-top:8px}
 .kv small{display:block;color:var(--mut);font-size:12px;font-weight:400}
 button.stat{width:100%;text-align:left}
-.shead,.srow{display:grid;grid-template-columns:38px 1fr 1fr 1fr 44px;gap:6px;align-items:center}
+.shead,.si{display:grid;grid-template-columns:38px 1fr 1fr 1fr 44px;gap:6px;align-items:center}
 .shead{font-size:12px;color:var(--mut);text-align:center;padding:8px 0 2px}
-.srow{margin:6px 0;padding:2px;border-radius:var(--r)}
+.srow{position:relative;overflow:hidden;touch-action:pan-y;margin:6px 0;padding:2px;border-radius:var(--r)}
+.si{transition:transform .2s ease}.srow.sw .si{transform:translateX(-80px)}
+.srow .rm{display:none;position:absolute;right:0;top:0;bottom:0;width:76px;min-height:0;padding:0;border:0;border-radius:var(--r);background:#c0392b;color:#fff;font-weight:700}.srow.sw .rm{display:block}
+.exh b.xt{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;padding:6px 0}
+.xm .row{margin:8px 0 0}.xm .row button{flex:1}.xm p{margin:0}
 .srow.done{background:var(--soft)}
 .srow .pv{font-size:13px;color:var(--mut);text-align:center;white-space:nowrap}
 .srow input{text-align:center;padding:6px 2px;min-width:0}
@@ -120,6 +134,8 @@ button.stat{width:100%;text-align:left}
 .row.opt{flex-wrap:wrap}
 .exh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:24px 0 0}
 .exh b{font-size:17px}
+.exh .hb{display:flex;gap:6px}.exh .hb .x.on{color:var(--acc);font-weight:700}
+.hrow{padding:8px 0;border-top:1px solid var(--line)}.hrow:first-child{border-top:0}.hrow .row{margin:0;justify-content:space-between}.hrow button{min-height:40px}.hrow p{margin:2px 0 0;color:var(--mut);font-size:13px}
 #fin{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:4;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}
 #fin .big{width:auto;margin:0;padding:9px 22px}
 #fin b{font-variant-numeric:tabular-nums;font-size:18px;margin-left:6px}
@@ -166,6 +182,7 @@ label.dt{display:flex;align-items:center;justify-content:space-between;margin:6p
 <button class="x" id="lglocal" style="width:100%">로그인 없이 쓰기 (이 기기에만 저장)</button></div></div>
 <div id="ov" hidden><div class="box"><p>친구들에게 보일 이름을 정해 주세요.</p><input id="nm" maxlength="12" placeholder="이름" style="width:100%"><button class="big" id="nmok">저장</button></div></div>
 <div id="toast" hidden></div>
+<div id="ss" hidden><div class="ssb"></div><div class="ssp" role="dialog" aria-modal="true"><div id="sst"></div><div id="ssl"></div></div></div>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -324,7 +341,7 @@ let ST,me,viewing,entries=[],members=[],unsub=()=>{},loaded=false,dirty=false,TA
 let rest0=90;try{const r=localStorage.getItem('wk-rest');if(r!==null)rest0=+r}catch(e){}
 let RB={};try{RB=JSON.parse(localStorage.getItem('wk-rest-by'))||{}}catch(e){} // 종목별 휴식 시간 (이 기기에만 저장)
 const restFor=ex=>RB[ex]!==undefined?RB[ex]:rest0;
-const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,rows:{},memo:'',bm:'',wt:'',rt:'',rn:'',ri:[],rnew:false,part:'가슴',xnew:false,xn:'',xp:'',xbw:false};
+const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,rows:{},memo:'',bm:'',wt:'',rt:'',rn:'',ri:[],rnew:false,part:'가슴',xnew:false,xn:'',xp:'',xbw:false,hx:'',ref:{},sw:'',xm:''};
 // 날짜별로 '추가한 종목' 목록(아직 세트가 없는 종목도 화면에 남도록 이 기기에만 저장). 세트가 저장된 종목은 기록에서 자동으로 다시 나타남
 // shortcut: 세트 없이 추가만 한 종목은 다른 기기에서는 안 보이고, 14일이 지나면 목록에서 지워짐
 let PLAN={};try{PLAN=JSON.parse(localStorage.getItem('wk-plan'))||{}}catch(e){}
@@ -363,7 +380,7 @@ const better=(fmt,a,b)=>fmt==='ft'?a<b:a>b;
 
 function prefill(){
   if(D.cat==='lift'){
-    D.rows={}; // 날짜가 바뀌면 입력 중이던 초안 줄을 다시 만듦
+    D.rows={};D.ref={};D.hx=''; // 날짜가 바뀌면 입력 중이던 초안 줄과 불러온 기록을 비움
   }else if(D.cat==='cardio'){
     const l=exList(D.ex).filter(e=>e.t==='cardio'),p=l[l.length-1];
     D.dist=p&&p.dist||'';D.min=p&&p.min||'';
@@ -381,13 +398,46 @@ const sel=(items,cur,a)=>`<select data-a="${a}">`+items.map(([k,n])=>`<option va
 const field=(k,label,step)=>`<label>${label}<input type="number" inputmode="decimal" min="0" step="${step||'any'}" data-k="${k}" value="${esc(D[k])}"></label>`;
 
 // 종목 하나의 블록: '1. 종목 이름' + 그 아래 세트 표. 줄 id는 '종목.s번호'(저장된 줄) / '종목.d번호'(아직 안 한 초안 줄)
+// 지난 기록: 이 날짜보다 앞선 같은 종목 기록을 최근 순으로 최대 10개(shortcut: 더 오래된 건 목록에 없음). 불러오기 = 그 날의 세트로 아직 안 한 줄을 채우고 '이전' 칸도 그 날 기준으로 바꿈
+function histHtml(ex){
+  const l=entries.filter(e=>e.t==='lift'&&e.ex===ex&&e.date<D.date).sort(byDate).reverse().slice(0,10);
+  if(!l.length)return '<div class="panel"><p class="hint" style="margin:0">이전 기록이 없어요</p></div>';
+  return '<div class="panel">'+l.map(e=>{const w=new Date(e.date+'T12:00');
+    return `<div class="hrow"><div class="row"><b>${esc(md(e.date))} (${'일월화수목금토'[w.getDay()]})${D.ref[ex]===e.date?' · 불러옴':''}</b><button data-a="hload" data-v="${ex}|${e.date}">불러오기</button></div><p>${esc(resText(e))}</p></div>`}).join('')+'</div>';
+}
+function xAddSheet(){ // 부위별로 묶은 종목 시트(우리 디자인 시트 #ss 재사용). 오늘 목록에 이미 있는 종목은 뺌
+  const s=document.createElement('select'),have=dayEx();
+  s.setAttribute('aria-label','운동 추가');
+  s.innerHTML='<option value="__x">+ 내 종목 만들기</option>'+Object.entries(LIFT).map(([p,ks])=>[p,ks.filter(k=>!have.includes(k))]).filter(g=>g[1].length).map(([p,ks])=>`<optgroup label="${p}">${ks.map(k=>`<option value="${k}">${esc(EX[k])}</option>`).join('')}</optgroup>`).join('');
+  s.selectedIndex=-1;
+  s.onchange=()=>act(s.value==='__x'?'xnew':'exadd',s.value);
+  ssOpen(s);
+}
 function xPanel(){
   const l=customs();
   return `<div class="panel"><label>종목 이름<input data-k="xn" maxlength="20" value="${esc(D.xn)}" style="width:100%"></label>`
    +pills(PARTS.map(p=>[p,p]),D.xp||D.part,'xp')
    +`<button class="pill${D.xbw?' on':''}" data-a="xbw">맨몸 종목 (무게 없이 횟수 기준)</button>`
-   +`<button class="big" data-a="xsave">종목 추가</button>`
+   +`<button class="big" data-a="xsave">종목 추가</button><button class="x" data-a="xnew">닫기</button>`
    +(l.length?'<h3>내 종목</h3>'+l.map(c=>`<div class="card"><b>${esc(c.name)}</b><span>${esc(c.part)}${c.bw?' · 맨몸':''}</span><button class="x${D.delId===c.id?' ask':''}" data-a="xdel" data-v="${c.id}" aria-label="${esc(c.name)} 삭제">${D.delId===c.id?'삭제?':'✕'}</button></div>`).join('')+'<p class="hint">삭제해도 이미 저장한 기록은 남아요.</p>':'')+'</div>';
+}
+async function rowRm(id){ // 세트 줄 삭제(어느 줄이든). 초안 줄은 바로, 저장된 줄은 기록에서 뺌
+  const {ex,kind,i}=rid(id);
+  if(kind==='d'){rowsOf(ex).splice(i,1);return render(true)}
+  const cur=entries.find(e=>e.id===liftId(D.date,ex));if(!cur||!cur.sets[i])return;
+  const sets=cur.sets.filter((_,j)=>j!==i);planAdd(ex);
+  return sets.length?put({...cur,sets}):rm(cur.id);
+}
+function moveEx(ex,dir){ // 오늘 종목 순서 바꾸기. 순서는 PLAN에 저장(shortcut: 이 기기에만 저장되고 14일 뒤 사라짐)
+  const l=dayEx(),i=l.indexOf(ex),j=i+dir;if(i<0||j<0||j>=l.length)return;
+  [l[i],l[j]]=[l[j],l[i]];PLAN[D.date]=l;planSave();
+  setTimeout(()=>{const m=document.querySelector('.xm');if(m)m.scrollIntoView({block:'center',behavior:'smooth'})},50);
+}
+function hLoad(ex,date){
+  const src=entries.find(e=>e.id===liftId(date,ex)),t=entries.find(e=>e.id===liftId(D.date,ex));if(!src)return;
+  const n=t?t.sets.length:0,r=src.sets.slice(n).map(x=>({w:x[0],r:x[1],wu:!!x[2]})); // 오늘 이미 저장한 세트 수만큼은 건너뜀
+  if(!r.length){const l=src.sets[src.sets.length-1];r.push({w:l[0],r:l[1],wu:false})}
+  D.rows[ex]=r;D.ref[ex]=date;D.hx='';toast(md(date)+' 기록을 불러왔어요');
 }
 async function xSave(){
   const name=D.xn.trim().replace(/\s+/g,' '),part=D.xp||D.part,bw=D.xbw;
@@ -398,30 +448,30 @@ async function xSave(){
   await putMine(id,{name,part,...(bw?{bw:1}:{}),ts:Date.now()});
 }
 function exBlock(ex,no){
-  const t=entries.find(e=>e.id===liftId(D.date,ex)),p=lastLift(ex,D.date),rows=rowsOf(ex),sv=t?t.sets:[],n=sv.length,bw=BW.has(ex);
+  const tot=dayEx(),t=entries.find(e=>e.id===liftId(D.date,ex)),p=(D.ref[ex]&&entries.find(e=>e.id===liftId(D.ref[ex],ex)))||lastLift(ex,D.date),rows=rowsOf(ex),sv=t?t.sets:[],n=sv.length,bw=BW.has(ex);
   const pv=i=>{const x=p&&p.sets[i];return x?(+x[0]>0?x[0]:bw?'맨몸':'0')+'×'+x[1]:'-'};
   let wc=0;
   const row=(x,i,saved)=>{
     const wu=saved?!!x[2]:x.wu;if(!wu)wc++;
     const id=ex+'.'+(saved?'s'+i:'d'+(i-n)),w=saved?x[0]:x.w,r=saved?x[1]:x.r;
-    return `<div class="srow${saved?' done':''}"><button class="sn${wu?' wu':''}" data-a="rowwu" data-v="${id}" aria-label="워밍업 표시 바꾸기">${wu?'W':wc}</button><span class="pv">${esc(pv(i))}</span>`
+    return `<div class="srow${saved?' done':''}${D.sw===id?' sw':''}" data-rid="${id}"><div class="si"><button class="sn${wu?' wu':''}" data-a="rowwu" data-v="${id}" aria-label="워밍업 표시 바꾸기">${wu?'W':wc}</button><span class="pv">${esc(pv(i))}</span>`
      +`<input type="number" inputmode="decimal" min="0" step="any" data-row="${id}" data-f="w" value="${esc(w)}" aria-label="무게(kg)"><input type="number" inputmode="numeric" min="0" step="1" data-row="${id}" data-f="r" value="${esc(r)}" aria-label="횟수">`
-     +`<button class="ck${saved?' on':''}${saved&&POPK===ex+'|'+D.date+'|'+i?' pop':''}" data-a="rowck" data-v="${id}" aria-label="${saved?'완료 취소':'세트 완료'}">${saved?'✓':''}</button></div>`;
+     +`<button class="ck${saved?' on':''}${saved&&POPK===ex+'|'+D.date+'|'+i?' pop':''}" data-a="rowck" data-v="${id}" aria-label="${saved?'완료 취소':'세트 완료'}">${saved?'✓':''}</button></div><button class="rm" data-a="rowrm" data-v="${id}" aria-label="이 세트 삭제">삭제</button></div>`;
   };
   const ask=D.delId==='x_'+ex;
-  return `<div class="exh"><b>${no}. ${esc(EX[ex])}</b><button class="x${ask?' ask':''}" data-a="exdel" data-v="${ex}" aria-label="${esc(EX[ex])} 빼기">${t?(ask?'정말 삭제?':'삭제'):'✕'}</button></div>`
+  return `<div class="exh"><b class="xt" data-ex="${ex}">${no}. ${esc(EX[ex])}</b><span class="hb"><button class="x${D.hx===ex?' on':''}" data-a="hx" data-v="${ex}">${D.hx===ex?'닫기':'지난 기록'}</button></span></div>`
+   +(D.xm===ex?`<div class="panel xm"><p class="hint">${esc(EX[ex])}</p><div class="row"><button data-a="xup" data-v="${ex}"${no<2?' disabled':''}>▲ 위로</button><button data-a="xdown" data-v="${ex}"${no>=tot.length?' disabled':''}>▼ 아래로</button></div><div class="row"><button class="x${ask?' ask':''}" data-a="exdel" data-v="${ex}">${t?(ask?'정말 삭제?':'삭제 (기록 포함)'):'목록에서 빼기'}</button><button data-a="xmc">닫기</button></div></div>`:'')
+   +(D.hx===ex?histHtml(ex):'')
    +`<div class="panel"><div class="shead"><span>세트</span><span>이전</span><span>${bw?'+kg':'kg'}</span><span>횟수</span><span>완료</span></div>`
    +sv.map((x,i)=>row(x,i,true)).join('')+rows.map((x,j)=>row(x,n+j,false)).join('')
-   +`<div class="row opt"><button data-a="rowadd" data-v="${ex}">+ 추가</button><button data-a="rowdel" data-v="${ex}"${rows.length>1?'':' disabled'}>− 삭제</button><select data-rest="${ex}" aria-label="휴식 시간">${[[0,'휴식 안 함'],[60,'휴식 1분'],[90,'휴식 1분 30초'],[120,'휴식 2분'],[180,'휴식 3분']].map(([s,n])=>`<option value="${s}"${restFor(ex)===s?' selected':''}>${n}</option>`).join('')}</select></div></div>`;
+   +`<div class="row opt"><button data-a="rowadd" data-v="${ex}">+ 추가</button><select data-rest="${ex}" aria-label="휴식 시간">${[[0,'휴식 안 함'],[60,'휴식 1분'],[90,'휴식 1분 30초'],[120,'휴식 2분'],[180,'휴식 3분']].map(([s,n])=>`<option value="${s}"${restFor(ex)===s?' selected':''}>${n}</option>`).join('')}</select></div></div>`;
 }
 function recView(){
   let h=pills(Object.entries({...CATN,weight:'체중'}),D.cat,'cat')+`<label class="dt">날짜<input type="date" value="${esc(D.date)}" data-a="date"></label>`;
   if(D.cat==='lift'){
     h+=routineHtml();
-    h+=pills(Object.keys(LIFT).map(k=>[k,k]),D.part,'part')+`<select data-a="exadd" aria-label="종목 추가"><option value="">종목 추가…</option>${(LIFT[D.part]||[]).map(k=>`<option value="${k}">${esc(EX[k])}</option>`).join('')}</select>`;
-    h+=`<button class="x" data-a="xnew">${D.xnew?'닫기':'+ 내 종목 만들기'}</button>`+(D.xnew?xPanel():'');
     const dl=dayEx();
-    h+=dl.length?dl.map((ex,i)=>exBlock(ex,i+1)).join('')+'<p class="hint">칸을 채우고 ✓를 누르면 저장돼요. 번호를 누르면 워밍업(W)으로 바뀌어요.</p>':'<p class="hint">위에서 종목을 고르면 여기에 번호와 세트 표가 생겨요.</p>';
+    h+=dl.map((ex,i)=>exBlock(ex,i+1)).join('')+`<button class="big" data-a="xadd">+ 운동 추가</button>`+(D.xnew?xPanel():'');
   }else if(D.cat==='cardio'){
     const l=exList(D.ex).filter(e=>e.t==='cardio'),p=l[l.length-1];
     h+=sel(CAT.cardio.map(k=>[k,EX[k]]),D.ex,'ex');
@@ -842,7 +892,7 @@ async function editSaved(id,f,v){ // 체크된 줄의 칸을 고치면 바로 �
 async function exDel(ex){ // 세트가 없으면 목록에서만 빼고, 저장된 세트가 있으면 한 번 더 눌러야 지움
   const t=entries.find(e=>e.id===liftId(D.date,ex));
   if(t){if(D.delId!=='x_'+ex){D.delId='x_'+ex;return render(true)}D.delId=null;await rm(t.id)}
-  PLAN[D.date]=(PLAN[D.date]||[]).filter(k=>k!==ex);planSave();delete D.rows[ex];render(true);
+  PLAN[D.date]=(PLAN[D.date]||[]).filter(k=>k!==ex);planSave();delete D.rows[ex];delete D.ref[ex];D.xm='';render(true);
 }
 
 // ---------- 운동 시간 ----------
@@ -867,13 +917,17 @@ async function finish(){
 async function del(id){if(D.delId===id){D.delId=null;await rm(id)}else{D.delId=id;render(true)}}
 
 function act(a,v){
+  if(a!=='exdel'&&a!=='xup'&&a!=='xdown')D.xm=''; // 종목 메뉴는 위로·아래로·삭제 외의 동작을 하면 닫힘
+  D.sw=''; // 밀어서 연 삭제 버튼도 닫힘
   switch(a){
     case 'tab':TAB=v;break;
     case 'cat':D.cat=v;if(v==='cardio'&&!CAT.cardio.includes(D.ex))D.ex=CAT.cardio[0];if(v!=='lift')prefill();break;
     case 'ex':D.ex=v;prefill();break; // 유산소 종목 선택
-    case 'part':D.part=v;break;
+    case 'xadd':xAddSheet();return;
     case 'exadd':if(v){planAdd(v);D.part=PART[v]||D.part}break;
     case 'exdel':exDel(v);return;
+    case 'hx':D.hx=D.hx===v?'':v;break;
+    case 'hload':hLoad(...v.split('|'));break;
     case 'xnew':D.xnew=!D.xnew;break;
     case 'xp':D.xp=v;break;
     case 'xbw':D.xbw=!D.xbw;break;
@@ -886,7 +940,9 @@ function act(a,v){
     case 'rowck':rowCheck(v);return;
     case 'rowwu':rowWu(v);return;
     case 'rowadd':{const r=rowsOf(v),l=r[r.length-1]||{w:'',r:''};r.push({w:l.w,r:l.r,wu:false});break}
-    case 'rowdel':{const r=rowsOf(v);if(r.length>1)r.pop();break}
+    case 'rowrm':rowRm(v);return;
+    case 'xup':moveEx(v,-1);break;
+    case 'xdown':moveEx(v,1);break;
     case 'finish':finish();return;
     case 'sub':SUB=v;break;
     case 'view':viewing=v;TAB='home';watch();break;
@@ -928,6 +984,36 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]')
 let SW=null; // 주간 띠를 좌우로 밀면 지난주/다음주
 document.addEventListener('touchstart',e=>{SW=e.target.closest('.wkwrap')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
 document.addEventListener('touchend',e=>{if(!SW)return;const t=e.changedTouches[0],dx=t.clientX-SW[0],dy=t.clientY-SW[1];SW=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)act('hweek',dx<0?'1':'-1')},{passive:true});
+let SR=null; // 세트 줄을 왼쪽으로 밀면 삭제 버튼이 나옴(오른쪽으로 밀면 닫힘)
+document.addEventListener('touchstart',e=>{const r=e.target.closest&&e.target.closest('.srow');SR=r?[e.touches[0].clientX,e.touches[0].clientY,r.dataset.rid]:null},{passive:true});
+document.addEventListener('touchend',e=>{if(!SR)return;const t=e.changedTouches[0],dx=t.clientX-SR[0],dy=t.clientY-SR[1],id=SR[2];SR=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){D.sw=dx<0?id:'';render(true)}},{passive:true});
+document.addEventListener('click',e=>{if(D.sw&&!e.target.closest('.rm')&&!e.target.closest('.srow.sw')){D.sw='';document.querySelectorAll('.srow.sw').forEach(r=>r.classList.remove('sw'))}});
+let LP=null; // 종목 이름을 0.5초 꾹 누르면 순서 변경·삭제 메뉴
+const lpStop=()=>{if(LP){clearTimeout(LP.t);LP=null}};
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.xt');if(!b)return;lpStop();LP={x:e.clientX,y:e.clientY,t:setTimeout(()=>{LP=null;D.xm=b.dataset.ex;D.sw='';if(navigator.vibrate)navigator.vibrate(12);render(true)},500)}});
+document.addEventListener('pointermove',e=>{if(LP&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>10)lpStop()});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,lpStop));
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.xt'))e.preventDefault()});
+// 선택창(select)은 기기 기본 팝업 대신 우리 디자인의 아래 시트로 보여줌. 고르면 select 값을 바꾸고 input·change를 보내서 기존 코드가 그대로 동작함
+const SS=$('#ss'),SST={exadd:'종목 추가',ex:'종목',cex:'종목',bm:'벤치마크 WOD'};let ssSel=null;
+const ssClose=()=>{SS.hidden=true;ssSel=null};
+function ssOpen(s){
+  ssSel=s;const L=$('#ssl');L.innerHTML='';$('#sst').textContent=s.getAttribute('aria-label')||SST[s.dataset.a]||'';
+  const add=o=>{if(s.dataset.ph&&o.value==='')return;const b=document.createElement('button');b.className='ssi'+(o.value===s.value?' on':'');b.textContent=o.textContent;b.dataset.v=o.value;L.appendChild(b)};
+  [...s.children].forEach(c=>{if(c.tagName==='OPTGROUP'){const h=document.createElement('div');h.className='ssg';h.textContent=c.label;L.appendChild(h);[...c.children].forEach(add)}else add(c)});
+  SS.hidden=false;const on=L.querySelector('.on');if(on)on.scrollIntoView({block:'center'});
+}
+SS.addEventListener('click',e=>{
+  if(e.target.classList.contains('ssb'))return ssClose();
+  const b=e.target.closest('.ssi');if(!b||!ssSel)return;
+  const s=ssSel;ssClose();s.value=b.dataset.v;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!SS.hidden)ssClose()});
+document.addEventListener('click',e=>{ // select는 pointer-events:none이라 눌린 좌표로 어느 선택창인지 찾음
+  if(!SS.hidden)return;
+  const s=[...document.querySelectorAll('#app select')].find(x=>{const r=x.getBoundingClientRect();return r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom});
+  if(s)ssOpen(s);
+});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='imp'){if(t.files[0])importData(t.files[0]);t.value='';return}if(t.id==='gpx'){if(t.files[0])importGpx(t.files[0]);t.value='';return}if(t.dataset&&t.dataset.row){if(rid(t.dataset.row).kind==='s')editSaved(t.dataset.row,t.dataset.f,t.value);return}if(t.dataset&&t.dataset.a&&/SELECT|INPUT/.test(t.tagName))act(t.dataset.a,t.value)});
 document.addEventListener('input',e=>{
   const t=e.target;
