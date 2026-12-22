@@ -114,6 +114,8 @@ button.stat{width:100%;text-align:left}
 .ck{padding:0;min-height:44px;width:44px}
 .ck.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
 .row.opt{flex-wrap:wrap}
+.exh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:24px 0 0}
+.exh b{font-size:17px}
 #fin{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:4;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}
 #fin .big{width:auto;margin:0;padding:9px 22px}
 #fin b{font-variant-numeric:tabular-nums;font-size:18px;margin-left:6px}
@@ -308,7 +310,17 @@ let ST,me,viewing,entries=[],members=[],unsub=()=>{},loaded=false,dirty=false,TA
 let rest0=90;try{const r=localStorage.getItem('wk-rest');if(r!==null)rest0=+r}catch(e){}
 let RB={};try{RB=JSON.parse(localStorage.getItem('wk-rest-by'))||{}}catch(e){} // 종목별 휴식 시간 (이 기기에만 저장)
 const restFor=ex=>RB[ex]!==undefined?RB[ex]:rest0;
-const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,rows:[],rkey:'',memo:'',bm:'',wt:'',rt:'',rn:'',ri:[],rnew:false,part:'가슴'};
+const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,rows:{},memo:'',bm:'',wt:'',rt:'',rn:'',ri:[],rnew:false,part:'가슴'};
+// 날짜별로 '추가한 종목' 목록(아직 세트가 없는 종목도 화면에 남도록 이 기기에만 저장). 세트가 저장된 종목은 기록에서 자동으로 다시 나타남
+// shortcut: 세트 없이 추가만 한 종목은 다른 기기에서는 안 보이고, 14일이 지나면 목록에서 지워짐
+let PLAN={};try{PLAN=JSON.parse(localStorage.getItem('wk-plan'))||{}}catch(e){}
+{const l=new Date(Date.now()-14*864e5),lm=l.getFullYear()+'-'+String(l.getMonth()+1).padStart(2,'0')+'-'+String(l.getDate()).padStart(2,'0');Object.keys(PLAN).forEach(d=>{if(d<lm)delete PLAN[d]})}
+const planSave=()=>{try{localStorage.setItem('wk-plan',JSON.stringify(PLAN))}catch(e){}};
+const planAdd=k=>{const l=PLAN[D.date]=PLAN[D.date]||[];if(!l.includes(k)){l.push(k);planSave()}};
+function dayEx(){ // 오늘 화면에 보일 종목: 추가한 순서 + (세트가 저장돼 있는데 목록에 없는 종목은 저장 시각 순으로 뒤에)
+  const p=(PLAN[D.date]||[]).filter(k=>EX[k]);
+  return [...p,...entries.filter(e=>e.t==='lift'&&e.date===D.date&&EX[e.ex]&&!p.includes(e.ex)).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(e=>e.ex)];
+}
 const C={cat:'lift',ex:'bench',metric:'maxw',wod:'',range:'all'};
 D.rest=restFor(D.ex);
 const C2={y:new Date().getFullYear(),m:new Date().getMonth(),sel:todayStr()}; // 달력
@@ -337,7 +349,7 @@ const better=(fmt,a,b)=>fmt==='ft'?a<b:a>b;
 
 function prefill(){
   if(D.cat==='lift'){
-    buildRows();
+    D.rows={}; // 날짜가 바뀌면 입력 중이던 초안 줄을 다시 만듦
   }else if(D.cat==='cardio'){
     const l=exList(D.ex).filter(e=>e.t==='cardio'),p=l[l.length-1];
     D.dist=p&&p.dist||'';D.min=p&&p.min||'';
@@ -354,29 +366,31 @@ const pills=(items,cur,a)=>`<div class="${items.length>5?'scr':'seg'+(LITE.has(a
 const sel=(items,cur,a)=>`<select data-a="${a}">`+items.map(([k,n])=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(n)}</option>`).join('')+'</select>';
 const field=(k,label,step)=>`<label>${label}<input type="number" inputmode="decimal" min="0" step="${step||'any'}" data-k="${k}" value="${esc(D[k])}"></label>`;
 
+// 종목 하나의 블록: '1. 종목 이름' + 그 아래 세트 표. 줄 id는 '종목.s번호'(저장된 줄) / '종목.d번호'(아직 안 한 초안 줄)
+function exBlock(ex,no){
+  const t=entries.find(e=>e.id===liftId(D.date,ex)),p=lastLift(ex,D.date),rows=rowsOf(ex),sv=t?t.sets:[],n=sv.length,bw=BW.has(ex);
+  const pv=i=>{const x=p&&p.sets[i];return x?(+x[0]>0?x[0]:bw?'맨몸':'0')+'×'+x[1]:'-'};
+  let wc=0;
+  const row=(x,i,saved)=>{
+    const wu=saved?!!x[2]:x.wu;if(!wu)wc++;
+    const id=ex+'.'+(saved?'s'+i:'d'+(i-n)),w=saved?x[0]:x.w,r=saved?x[1]:x.r;
+    return `<div class="srow${saved?' done':''}"><button class="sn${wu?' wu':''}" data-a="rowwu" data-v="${id}" aria-label="워밍업 표시 바꾸기">${wu?'W':wc}</button><span class="pv">${esc(pv(i))}</span>`
+     +`<input type="number" inputmode="decimal" min="0" step="any" data-row="${id}" data-f="w" value="${esc(w)}" aria-label="무게(kg)"><input type="number" inputmode="numeric" min="0" step="1" data-row="${id}" data-f="r" value="${esc(r)}" aria-label="횟수">`
+     +`<button class="ck${saved?' on':''}${saved&&POPK===ex+'|'+D.date+'|'+i?' pop':''}" data-a="rowck" data-v="${id}" aria-label="${saved?'완료 취소':'세트 완료'}">${saved?'✓':''}</button></div>`;
+  };
+  const ask=D.delId==='x_'+ex;
+  return `<div class="exh"><b>${no}. ${esc(EX[ex])}</b><button class="x${ask?' ask':''}" data-a="exdel" data-v="${ex}" aria-label="${esc(EX[ex])} 빼기">${t?(ask?'정말 삭제?':'삭제'):'✕'}</button></div>`
+   +`<div class="panel"><div class="shead"><span>세트</span><span>이전</span><span>${bw?'+kg':'kg'}</span><span>횟수</span><span>완료</span></div>`
+   +sv.map((x,i)=>row(x,i,true)).join('')+rows.map((x,j)=>row(x,n+j,false)).join('')
+   +`<div class="row opt"><button data-a="rowadd" data-v="${ex}">+ 추가</button><button data-a="rowdel" data-v="${ex}"${rows.length>1?'':' disabled'}>− 삭제</button><select data-rest="${ex}" aria-label="휴식 시간">${[[0,'휴식 안 함'],[60,'휴식 1분'],[90,'휴식 1분 30초'],[120,'휴식 2분'],[180,'휴식 3분']].map(([s,n])=>`<option value="${s}"${restFor(ex)===s?' selected':''}>${n}</option>`).join('')}</select></div></div>`;
+}
 function recView(){
   let h=pills(Object.entries({...CATN,weight:'체중'}),D.cat,'cat')+`<label class="dt">날짜<input type="date" value="${esc(D.date)}" data-a="date"></label>`;
   if(D.cat==='lift'){
-    const t=entries.find(e=>e.id===liftId(D.date,D.ex)),p=lastLift(D.ex,D.date);
     h+=routineHtml();
-    if(!(LIFT[D.part]||[]).includes(D.ex))D.part=PART[D.ex]&&LIFT[PART[D.ex]]?PART[D.ex]:D.part;
-    h+=pills(Object.keys(LIFT).map(k=>[k,k]),D.part,'part')+sel((LIFT[D.part]||[]).map(k=>[k,EX[k]]),D.ex,'ex');
-    h+=`<p class="hint">${p?`지난 기록 (${md(p.date)}): ${esc(resText(p))}`:'아직 기록이 없어요'}</p>`;
-    if(D.rkey!==D.ex+'|'+D.date)buildRows();
-    const sv=t?t.sets:[],n=sv.length,bw=BW.has(D.ex);
-    const pv=i=>{const x=p&&p.sets[i];return x?(+x[0]>0?x[0]:bw?'맨몸':'0')+'×'+x[1]:'-'};
-    let wc=0;
-    const row=(x,i,saved)=>{
-      const wu=saved?!!x[2]:x.wu;if(!wu)wc++;
-      const id=saved?'s'+i:'d'+(i-n),w=saved?x[0]:x.w,r=saved?x[1]:x.r;
-      return `<div class="srow${saved?' done':''}"><button class="sn${wu?' wu':''}" data-a="rowwu" data-v="${id}" aria-label="워밍업 표시 바꾸기">${wu?'W':wc}</button><span class="pv">${esc(pv(i))}</span>`
-       +`<input type="number" inputmode="decimal" min="0" step="any" data-row="${id}" data-f="w" value="${esc(w)}" aria-label="무게(kg)"><input type="number" inputmode="numeric" min="0" step="1" data-row="${id}" data-f="r" value="${esc(r)}" aria-label="횟수">`
-       +`<button class="ck${saved?' on':''}${saved&&POPK===D.ex+'|'+D.date+'|'+i?' pop':''}" data-a="rowck" data-v="${id}" aria-label="${saved?'완료 취소':'세트 완료'}">${saved?'✓':''}</button></div>`;
-    };
-    h+=`<div class="panel"><div class="shead"><span>세트</span><span>이전</span><span>${bw?'+kg':'kg'}</span><span>횟수</span><span>완료</span></div>`
-     +sv.map((x,i)=>row(x,i,true)).join('')+D.rows.map((x,j)=>row(x,n+j,false)).join('')
-     +`<div class="row opt"><button data-a="rowadd">+ 추가</button><button data-a="rowdel"${D.rows.length>1?'':' disabled'}>− 삭제</button><select data-k="rest" aria-label="휴식 시간">${[[0,'휴식 안 함'],[60,'휴식 1분'],[90,'휴식 1분 30초'],[120,'휴식 2분'],[180,'휴식 3분']].map(([s,n])=>`<option value="${s}"${+D.rest===s?' selected':''}>${n}</option>`).join('')}</select></div></div>`
-     +'<p class="hint">칸을 채우고 ✓를 누르면 저장돼요. 번호를 누르면 워밍업(W)으로 바뀌어요.</p>';
+    h+=pills(Object.keys(LIFT).map(k=>[k,k]),D.part,'part')+`<select data-a="exadd" aria-label="종목 추가"><option value="">종목 추가…</option>${(LIFT[D.part]||[]).map(k=>`<option value="${k}">${esc(EX[k])}</option>`).join('')}</select>`;
+    const dl=dayEx();
+    h+=dl.length?dl.map((ex,i)=>exBlock(ex,i+1)).join('')+'<p class="hint">칸을 채우고 ✓를 누르면 저장돼요. 번호를 누르면 워밍업(W)으로 바뀌어요.</p>':'<p class="hint">위에서 종목을 고르면 여기에 번호와 세트 표가 생겨요.</p>';
   }else if(D.cat==='cardio'){
     const l=exList(D.ex).filter(e=>e.t==='cardio'),p=l[l.length-1];
     h+=sel(CAT.cardio.map(k=>[k,EX[k]]),D.ex,'ex');
@@ -415,7 +429,7 @@ function recView(){
 function routineHtml(){
   const rs=routines(),cur=rs.find(r=>r.id===D.rt);
   let h='<div class="scr rt"><span class="hint">루틴</span>'+rs.map(r=>`<button class="pill${r.id===D.rt?' on':''}" data-a="rstart" data-v="${esc(r.id)}">${esc(r.name)}</button>`).join('')+`<button class="pill${D.rnew?' on':''}" data-a="rnew">+ 새 루틴</button></div>`;
-  if(cur)h+='<div class="scr rt">'+cur.items.filter(k=>CAT.lift.includes(k)).map(k=>`<button class="pill${D.ex===k?' on':''}" data-a="ex" data-v="${k}">${entries.some(e=>e.id===liftId(D.date,k))?'✓ ':''}${esc(EX[k])}</button>`).join('')+`<button class="x${D.delId===cur.id?' ask':''}" data-a="rdel" data-v="${esc(cur.id)}" style="flex:none">${D.delId===cur.id?'정말 삭제?':'루틴 삭제'}</button></div>`;
+  if(cur)h+='<div class="scr rt">'+cur.items.filter(k=>CAT.lift.includes(k)).map(k=>`<button class="pill${dayEx().includes(k)?' on':''}" data-a="exadd" data-v="${k}">${entries.some(e=>e.id===liftId(D.date,k))?'✓ ':''}${esc(EX[k])}</button>`).join('')+`<button class="x${D.delId===cur.id?' ask':''}" data-a="rdel" data-v="${esc(cur.id)}" style="flex:none">${D.delId===cur.id?'정말 삭제?':'루틴 삭제'}</button></div>`;
   if(D.rnew)h+=`<label>루틴 이름<input data-k="rn" maxlength="12" value="${esc(D.rn)}" style="width:100%"></label><p class="hint">종목을 순서대로 누르세요</p>${Object.entries(LIFT).map(([pn,ks])=>`<h3>${pn}</h3><div class="chips">${ks.map(k=>`<button class="pill${D.ri.includes(k)?' on':''}" data-a="ri" data-v="${k}">${D.ri.includes(k)?D.ri.indexOf(k)+1+' ':''}${EX[k]}</button>`).join('')}</div>`).join('')}<div class="row"><button class="big" data-a="rsave" style="margin:0">루틴 저장</button><button data-a="rnew">취소</button></div>`;
   return h;
 }
@@ -698,7 +712,7 @@ async function saveRoutine(){
 }
 function startRoutine(id){
   const r=routines().find(x=>x.id===id);if(!r)return;
-  D.rt=id;D.cat='lift';D.ex=r.items.find(k=>CAT.lift.includes(k))||D.ex;D.part=PART[D.ex]||D.part;D.rest=restFor(D.ex);prefill();
+  D.rt=id;D.cat='lift';r.items.filter(k=>CAT.lift.includes(k)).forEach(planAdd); // 루틴을 누르면 그 종목들이 순서대로 한꺼번에 추가됨
 }
 async function logout(){try{await sb.auth.signOut()}catch(e){}location.reload()}
 // 새 기록 판단: 같은 종목에 이전 기록이 있을 때만 (첫 기록은 알리지 않음)
@@ -750,43 +764,51 @@ function cfBuild(){
   else{const lim=num(D.lim);if(lim<=0)return '총 시간을 입력하세요';const d=num(D.done);e.cap=lim;e.score=d?Math.min(d,lim):lim}
   return e;
 }
-// 세트 표: 저장된 세트(entry.sets)는 체크된 줄, 아직 안 한 세트는 D.rows(저장 전 초안). 지난 운동의 세트 구성을 초안으로 미리 채움
-function buildRows(){
-  const t=entries.find(e=>e.id===liftId(D.date,D.ex)),sv=t?t.sets:[],p=lastLift(D.ex,D.date);
-  D.rows=(p?p.sets.slice(sv.length):[]).map(s=>({w:s[0],r:s[1],wu:!!s[2]}));
-  if(!D.rows.length){const l=sv[sv.length-1]||(p&&p.sets[p.sets.length-1]);D.rows=[{w:l?l[0]:'',r:l?l[1]:'',wu:false}]}
-  D.rkey=D.ex+'|'+D.date;
+// 세트 표: 저장된 세트(entry.sets)는 체크된 줄, 아직 안 한 세트는 D.rows[종목](저장 전 초안). 지난 운동의 세트 구성을 초안으로 미리 채움
+function rowsOf(ex){
+  if(D.rows[ex])return D.rows[ex];
+  const t=entries.find(e=>e.id===liftId(D.date,ex)),sv=t?t.sets:[],p=lastLift(ex,D.date);
+  let r=(p?p.sets.slice(sv.length):[]).map(s=>({w:s[0],r:s[1],wu:!!s[2]}));
+  if(!r.length){const l=sv[sv.length-1]||(p&&p.sets[p.sets.length-1]);r=[{w:l?l[0]:'',r:l?l[1]:'',wu:false}]}
+  return D.rows[ex]=r;
 }
+const rid=id=>{const [ex,k]=id.split('.');return{ex,kind:k[0],i:+k.slice(1)}};
 let POPK=''; // 방금 체크한 줄(종목|날짜|번호): 이 줄만 팝 효과
 async function rowCheck(id){
   if(viewing!==me)return;
-  const i=+id.slice(1),cur=entries.find(e=>e.id===liftId(D.date,D.ex));
-  if(id[0]==='s'){ // 체크 해제: 저장된 세트를 빼고 초안 맨 앞으로 되돌림
+  const {ex,kind,i}=rid(id),cur=entries.find(e=>e.id===liftId(D.date,ex)),rows=rowsOf(ex);
+  if(kind==='s'){ // 체크 해제: 저장된 세트를 빼고 초안 맨 앞으로 되돌림
     const x=cur&&cur.sets[i];if(!x)return;
-    D.rows.unshift({w:x[0],r:x[1],wu:!!x[2]});
+    rows.unshift({w:x[0],r:x[1],wu:!!x[2]});
     const sets=cur.sets.filter((_,j)=>j!==i);
     return sets.length?put({...cur,sets}):rm(cur.id);
   }
-  const x=D.rows[i];if(!x)return;
+  const x=rows[i];if(!x)return;
   const w=num(x.w),r=num(x.r);if(r<=0)return toast('횟수를 입력하세요');
-  const bwr=BW.has(D.ex)&&!(w>0),pr=!x.wu&&(bwr?prReps(D.ex,r):prLift(D.ex,w)),st=x.wu?[w,r,1]:[w,r];
-  D.rows.splice(i,1);if(!D.rows.length)D.rows.push({w:st[0],r:st[1],wu:false});
+  const bwr=BW.has(ex)&&!(w>0),pr=!x.wu&&(bwr?prReps(ex,r):prLift(ex,w)),st=x.wu?[w,r,1]:[w,r];
+  rows.splice(i,1);if(!rows.length)rows.push({w:st[0],r:st[1],wu:false});
+  planAdd(ex); // 세트를 저장한 종목은 목록에 확실히 남김(순서 유지)
   if(D.date===todayStr()&&!entries.some(e=>e.id===todayStr()+'_session'))sessStart();
-  POPK=D.ex+'|'+D.date+'|'+(cur?cur.sets.length:0);setTimeout(()=>POPK='',700);
-  await put(cur?{...cur,sets:[...cur.sets,st]}:{id:liftId(D.date,D.ex),t:'lift',date:D.date,ex:D.ex,sets:[st],ts:Date.now()});
-  startRest();if(pr)toast('새 기록! '+EX[D.ex]+' '+(bwr?r+'회':w+'kg'),4000);
+  POPK=ex+'|'+D.date+'|'+(cur?cur.sets.length:0);setTimeout(()=>POPK='',700);
+  await put(cur?{...cur,sets:[...cur.sets,st]}:{id:liftId(D.date,ex),t:'lift',date:D.date,ex,sets:[st],ts:Date.now()});
+  D.rest=restFor(ex);startRest();if(pr)toast('새 기록! '+EX[ex]+' '+(bwr?r+'회':w+'kg'),4000);
 }
 async function rowWu(id){
-  const i=+id.slice(1);
-  if(id[0]==='d'){const x=D.rows[i];if(x)x.wu=!x.wu;return render(true)}
-  const cur=entries.find(e=>e.id===liftId(D.date,D.ex)),x=cur&&cur.sets[i];if(!x)return;
+  const {ex,kind,i}=rid(id);
+  if(kind==='d'){const x=rowsOf(ex)[i];if(x)x.wu=!x.wu;return render(true)}
+  const cur=entries.find(e=>e.id===liftId(D.date,ex)),x=cur&&cur.sets[i];if(!x)return;
   await put({...cur,sets:cur.sets.map((y,j)=>j===i?(y[2]?[y[0],y[1]]:[y[0],y[1],1]):y)});
 }
-async function editSaved(i,f,v){ // 체크된 줄의 칸을 고치면 바로 저장
-  const cur=entries.find(e=>e.id===liftId(D.date,D.ex)),x=cur&&cur.sets[i];if(!x)return;
+async function editSaved(id,f,v){ // 체크된 줄의 칸을 고치면 바로 저장
+  const {ex,i}=rid(id),cur=entries.find(e=>e.id===liftId(D.date,ex)),x=cur&&cur.sets[i];if(!x)return;
   const w=f==='w'?num(v):x[0],r=f==='r'?num(v):x[1];
   if(r<=0){toast('횟수를 입력하세요');return render(true)}
   await put({...cur,sets:cur.sets.map((y,j)=>j===i?(y[2]?[w,r,1]:[w,r]):y)});
+}
+async function exDel(ex){ // 세트가 없으면 목록에서만 빼고, 저장된 세트가 있으면 한 번 더 눌러야 지움
+  const t=entries.find(e=>e.id===liftId(D.date,ex));
+  if(t){if(D.delId!=='x_'+ex){D.delId='x_'+ex;return render(true)}D.delId=null;await rm(t.id)}
+  PLAN[D.date]=(PLAN[D.date]||[]).filter(k=>k!==ex);planSave();delete D.rows[ex];render(true);
 }
 
 // ---------- 운동 시간 ----------
@@ -813,17 +835,19 @@ async function del(id){if(D.delId===id){D.delId=null;await rm(id)}else{D.delId=i
 function act(a,v){
   switch(a){
     case 'tab':TAB=v;break;
-    case 'cat':if(D.cat==='lift')D.lx=D.ex;D.cat=v;if(v==='lift'&&CAT.lift.includes(D.lx))D.ex=D.lx;if((v==='lift'||v==='cardio')&&!CAT[v].includes(D.ex))D.ex=v==='lift'?LIFT[D.part][0]:CAT[v][0];D.rest=restFor(D.ex);prefill();break;
-    case 'ex':D.ex=v;D.part=PART[v]||D.part;D.rest=restFor(v);prefill();break;
-    case 'part':D.part=v;D.ex=LIFT[v][0];D.rest=restFor(D.ex);prefill();break;
+    case 'cat':D.cat=v;if(v==='cardio'&&!CAT.cardio.includes(D.ex))D.ex=CAT.cardio[0];if(v!=='lift')prefill();break;
+    case 'ex':D.ex=v;prefill();break; // 유산소 종목 선택
+    case 'part':D.part=v;break;
+    case 'exadd':if(v){planAdd(v);D.part=PART[v]||D.part}break;
+    case 'exdel':exDel(v);return;
     case 'date':if(v){D.date=v;prefill();loadMemo()}break;
     case 'fmt':D.fmt=v;break;
     case 'mv':D.moves=D.moves.includes(v)?D.moves.filter(k=>k!==v):[...D.moves,v];break;
     case 'save':save();return;
     case 'rowck':rowCheck(v);return;
     case 'rowwu':rowWu(v);return;
-    case 'rowadd':{const l=D.rows[D.rows.length-1]||{w:'',r:''};D.rows.push({w:l.w,r:l.r,wu:false});break}
-    case 'rowdel':if(D.rows.length>1)D.rows.pop();break;
+    case 'rowadd':{const r=rowsOf(v),l=r[r.length-1]||{w:'',r:''};r.push({w:l.w,r:l.r,wu:false});break}
+    case 'rowdel':{const r=rowsOf(v);if(r.length>1)r.pop();break}
     case 'finish':finish();return;
     case 'sub':SUB=v;break;
     case 'view':viewing=v;TAB='home';watch();break;
@@ -860,14 +884,14 @@ function act(a,v){
   render(true);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,b.dataset.v)});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='imp'){if(t.files[0])importData(t.files[0]);t.value='';return}if(t.id==='gpx'){if(t.files[0])importGpx(t.files[0]);t.value='';return}if(t.dataset&&t.dataset.row){if(t.dataset.row[0]==='s')editSaved(+t.dataset.row.slice(1),t.dataset.f,t.value);return}if(t.dataset&&t.dataset.a&&/SELECT|INPUT/.test(t.tagName))act(t.dataset.a,t.value)});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='imp'){if(t.files[0])importData(t.files[0]);t.value='';return}if(t.id==='gpx'){if(t.files[0])importGpx(t.files[0]);t.value='';return}if(t.dataset&&t.dataset.row){if(rid(t.dataset.row).kind==='s')editSaved(t.dataset.row,t.dataset.f,t.value);return}if(t.dataset&&t.dataset.a&&/SELECT|INPUT/.test(t.tagName))act(t.dataset.a,t.value)});
 document.addEventListener('input',e=>{
   const t=e.target;
-  if(t.dataset&&t.dataset.row){if(t.dataset.row[0]==='d'){const x=D.rows[+t.dataset.row.slice(1)];if(x)x[t.dataset.f]=t.value}return}
+  if(t.dataset&&t.dataset.row){const q=rid(t.dataset.row);if(q.kind==='d'){const x=rowsOf(q.ex)[q.i];if(x)x[t.dataset.f]=t.value}return}
+  if(t.dataset&&t.dataset.rest){RB[t.dataset.rest]=+t.value;try{localStorage.setItem('wk-rest-by',JSON.stringify(RB))}catch(x){}return}
   const k=t.dataset&&t.dataset.k;if(!k)return;
   if(t.tagName==='TEXTAREA')grow(t);
   D[k]=t.type==='checkbox'?t.checked:t.value;
-  if(k==='rest'){D.rest=+t.value;RB[D.ex]=D.rest;try{localStorage.setItem('wk-rest-by',JSON.stringify(RB))}catch(x){}}
 });
 
 // ---------- 휴식 타이머 ----------
