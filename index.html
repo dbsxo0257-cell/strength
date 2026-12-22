@@ -91,16 +91,17 @@ svg.ic{width:22px;height:22px;background:none;fill:none;stroke:currentColor;stro
 #sb .big{display:block;max-width:532px;margin:0 auto}
 .streak{font-family:var(--serif);font-size:56px;line-height:1;font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums;margin-top:6px}
 .streak small{font-size:18px;color:var(--fg);font-weight:700;margin-left:6px}
-.wkdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:13px;margin:12px 0}
-.wkdays span{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:var(--card);border:1px solid var(--line);font-weight:700}
-.wkdays span.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
-.wkdays span.now{border:2px solid var(--acc)}
+.wkwrap{touch-action:pan-y;margin:12px 0}
+.wkhead{justify-content:space-between;margin:0 0 8px}.wkhead b{flex:1;text-align:center}.wkhead button{min-height:40px;padding:6px 14px}
+.wkdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:16px;font-weight:800}
+.wkdays button{aspect-ratio:1;min-height:0;min-width:0;padding:0;display:grid;place-content:center;gap:1px;border-radius:50%;line-height:1.1;font-weight:800}
+.wkdays small{font-size:11px;font-weight:600;color:var(--mut)}
+.wkdays .on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}.wkdays .on small{color:var(--accfg)}
+.wkdays .now{border:2px solid var(--acc)}
+.wkdays .sel{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--fg)}
 .box2{background:var(--card);border-radius:var(--rp);padding:16px;margin:12px 0}
-.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:4px}
-.heat button{aspect-ratio:1;min-width:0;min-height:0;padding:0;border:0;border-radius:6px;background:var(--soft)}
-.heat .l1{background:var(--h1)}.heat .l2{background:var(--h2)}.heat .l3{background:var(--h3)}.heat .l4{background:var(--h4)}
-.heat .t{outline:2px solid var(--acc);outline-offset:-2px}
-.heat .fu{background:none;border:1px dashed var(--line);pointer-events:none}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:10px 0;margin-top:8px}
+.kv small{display:block;color:var(--mut);font-size:12px;font-weight:400}
 button.stat{width:100%;text-align:left}
 .shead,.srow{display:grid;grid-template-columns:38px 1fr 1fr 1fr 44px;gap:6px;align-items:center}
 .shead{font-size:12px;color:var(--mut);text-align:center;padding:8px 0 2px}
@@ -170,6 +171,8 @@ const num=v=>{const n=parseFloat(v);return isFinite(n)&&n>0?n:0};
 const todayStr=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 const md=d=>String(d).slice(5).replace('-','/');
+const monOf=off=>{const m=new Date();m.setHours(12,0,0,0);m.setDate(m.getDate()-((m.getDay()+6)%7)+off*7);return m}; // off주 뒤(음수=지난주)의 월요일
+const H={off:0,sel:todayStr()}; // 홈: 보고 있는 주(0=이번 주)와 고른 날짜
 const IC={home:'<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',rec:'<path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/>',stats:'<path d="M5 20V10M12 20V4M19 20v-7"/>',friends:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5.5a3 3 0 010 5.5M18 14.5c1.9.8 3 2.6 3 5.5"/>'};
 const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 // 체중·루틴은 MINE(나만 보는 저장 공간)에 있다. 키: 'w_날짜' = 체중, 'r_...' = 루틴
@@ -177,18 +180,14 @@ const weights=()=>Object.keys(MINE).filter(k=>/^w_\d{4}-\d\d-\d\d$/.test(k)&&MIN
 const routines=()=>Object.keys(MINE).filter(k=>/^r_/.test(k)&&MINE[k]&&typeof MINE[k].name==='string'&&Array.isArray(MINE[k].items)).map(k=>({id:k,...MINE[k]})).sort((a,b)=>(a.ts||0)-(b.ts||0));
 const NOREC=new Set(['memo','session']); // 운동 기록이 아닌 항목(메모·운동 시간)은 운동한 날 계산에서 뺌
 const dayCount=()=>{const c={};entries.forEach(e=>{if(e&&e.date&&!NOREC.has(e.t))c[e.date]=(c[e.date]||0)+1});return c};
-// 연속 일수: 오늘 기록이 아직 없으면 어제까지 이어진 것으로 센다. 연속 주: 주(월~일) 3일 이상 운동한 주가 이어진 수
+// 연속 주: 한 주(월~일)에 4일 이상 운동한 주가 이어진 수. 이번 주가 아직 4일 미만이면 지난주부터 센다
 function streaks(){
-  const c=dayCount(),has=d=>!!c[d],t=new Date();t.setHours(12,0,0,0);
-  const day=n=>{const x=new Date(t);x.setDate(x.getDate()-n);return fd(x)};
-  let i=has(day(0))?0:1,cur=0;while(has(day(i))){cur++;i++}
-  const ds=Object.keys(c).sort();let best=0,run=0,prev=null;
-  for(const d of ds){run=prev&&Math.round((new Date(d+'T12:00')-new Date(prev+'T12:00'))/864e5)===1?run+1:1;best=Math.max(best,run);prev=d}
-  const wk={};ds.forEach(d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()-((x.getDay()+6)%7));const k=fd(x);wk[k]=(wk[k]||0)+1});
-  const k=new Date(t);k.setDate(k.getDate()-((k.getDay()+6)%7));
-  if((wk[fd(k)]||0)<3)k.setDate(k.getDate()-7);
-  let weeks=0;while((wk[fd(k)]||0)>=3){weeks++;k.setDate(k.getDate()-7)}
-  return{cur,best,weeks};
+  const c=dayCount(),wk={};
+  Object.keys(c).forEach(d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()-((x.getDay()+6)%7));const k=fd(x);wk[k]=(wk[k]||0)+1});
+  const k=monOf(0),now=wk[fd(k)]||0;
+  if(now<4)k.setDate(k.getDate()-7);
+  let weeks=0;while((wk[fd(k)]||0)>=4){weeks++;k.setDate(k.getDate()-7)}
+  return{weeks,now};
 }
 
 // 종목 목록은 고정 (사용자 추가 기능 없음)
@@ -610,23 +609,21 @@ function chartView(){
 }
 
 function homeView(){
-  const mine=viewing===me,sk=streaks(),c=dayCount(),td=todayStr();
-  const mon=new Date();mon.setHours(12,0,0,0);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
-  let h=`<div class="streak" role="status"><span data-cu="streak" data-n="${sk.cur}">${sk.cur}</span><small>일 연속</small></div><p class="hint">최장 ${sk.best}일 · 주 3일 이상 운동한 주 ${sk.weeks}주 연속</p>`;
-  h+='<div class="wkdays" role="group" aria-label="이번 주">'+[...'월화수목금토일'].map((n,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);const k=fd(d);return `<span class="${c[k]?'on':''}${k===td?' now':''}">${n}</span>`}).join('')+'</div>';
-  let hm='';
-  for(let w=0;w<12;w++)for(let i=0;i<7;i++){
-    const d=new Date(mon);d.setDate(d.getDate()-(11-w)*7+i);const k=fd(d),n=c[k]||0;
-    hm+=k>td?'<button class="fu" tabindex="-1" aria-hidden="true"></button>':`<button class="${n?'l'+Math.min(4,n):''}${k===td?' t':''}" data-a="hday" data-v="${k}" aria-label="${md(k)} ${n?n+'개 기록':'기록 없음'}"></button>`;
-  }
-  h+=`<div class="box2"><div class="row" style="margin:0 0 8px"><b style="flex:1">최근 12주</b><span class="hint" style="margin:0">진할수록 많이 운동</span></div><div class="heat">${hm}</div></div>`;
-  const m=period('m',0),ms=stats(m[0],m[1]);
-  h+=`<button class="stat" data-a="tab" data-v="stats"><span>이번 달<small>운동한 날 · 총 볼륨</small></span><b>${ms.d}일 · ${Math.round(ms.vol).toLocaleString()}kg</b></button>`;
-  if(mine){const w=weights(),l=w[w.length-1],pv=w[w.length-2];
-    h+=`<button class="stat" data-a="${l?'gowtchart':'gowt'}"><span>체중<small>${l?'최근 '+md(l.d)+(pv?' · 이전 대비 '+(l.v-pv.v>0?'+':'')+(+(l.v-pv.v).toFixed(1))+'kg':''):'나만 볼 수 있어요'}</small></span><b>${l?l.v+'kg':'기록하기'}</b></button>`}
-  const rc=entries.filter(e=>e&&e.date&&!NOREC.has(e.t)).sort(byDate).reverse().slice(0,3);
-  if(rc.length)h+='<h3>최근 운동</h3>'+rc.map(e=>{try{return `<div class="card"><b>${esc(eName(e))}</b><span>${esc(md(e.date))} · ${esc(resText(e))}</span></div>`}catch(x){return ''}}).join('');
-  return h;
+  const mine=viewing===me,sk=streaks(),c=dayCount(),td=todayStr(),mon=monOf(H.off),end=new Date(mon);end.setDate(end.getDate()+6);
+  const kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;
+  let h=`<div class="streak" role="status"><span data-cu="streak" data-n="${sk.weeks}">${sk.weeks}</span><small>주 연속</small></div><p class="hint">주 4일 이상 운동한 주 · 이번 주 ${sk.now}/4일</p>`;
+  const lab=`${mon.getMonth()+1}월 ${mon.getDate()}일 ~ ${mon.getMonth()===end.getMonth()?'':end.getMonth()+1+'월 '}${end.getDate()}일`;
+  h+=`<div class="wkwrap"><div class="row wkhead"><button data-a="hweek" data-v="-1" aria-label="지난주">◀</button><b>${lab}</b><button data-a="hweek" data-v="1" aria-label="다음주">▶</button></div><div class="wkdays" role="group" aria-label="날짜 고르기">`
+   +[...'월화수목금토일'].map((n,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);const k=fd(d);return `<button class="${c[k]?'on':''}${k===td?' now':''}${k===H.sel?' sel':''}" data-a="hsel" data-v="${k}" aria-label="${md(k)} ${c[k]?'운동함':'기록 없음'}"><small>${n}</small>${d.getDate()}</button>`}).join('')+'</div></div>';
+  const s=stats(H.sel,H.sel),has=!!c[H.sel],se=entries.find(e=>e.id===H.sel+'_session'),parts=Object.keys(s.parts),dt=new Date(H.sel+'T12:00');
+  if(entries.some(e=>e.date===H.sel&&e.t==='cardio'))parts.push('유산소');
+  if(entries.some(e=>e.date===H.sel&&e.t==='cf'))parts.push('크로스핏');
+  h+=`<div class="box2"><b>${dt.getMonth()+1}월 ${dt.getDate()}일 (${'일월화수목금토'[dt.getDay()]})</b>`
+   +(has?kv('운동 시간',se&&+se.min>0?durTxt(+se.min):'-')+kv('총 볼륨',s.vol>0?Math.round(s.vol).toLocaleString()+'kg':'-')+kv('운동 부위',parts.length?esc(parts.join(' · ')):'-'):'<p class="hint" style="margin:8px 0 0">기록이 없어요</p>');
+  if(mine){const w=MINE['w_'+H.sel],wv=w&&+w.kg>0?w.kg:'';
+    h+=`<div class="kv"><span>체중<small>나만 볼 수 있어요</small></span><span class="row" style="gap:6px"><input id="hwt" type="number" inputmode="decimal" min="20" max="300" step="0.1" value="${wv}" placeholder="kg" style="width:84px;text-align:right" aria-label="체중(kg)"><button data-a="hwsave">저장</button></span></div>`
+     +`<button class="big" data-a="hgo" data-v="${H.sel}" style="margin-top:12px">${has?'이어서 입력':H.sel===td?'오늘 운동 시작':'이 날짜 운동 입력'}</button>`}
+  return h+'</div>';
 }
 function weightView(){
   const w=weights();
@@ -666,7 +663,7 @@ function render(force){
   document.querySelectorAll('.scr').forEach(r=>{const o=r.querySelector('.pill.on');if(o)r.scrollLeft=o.offsetLeft-(r.clientWidth-o.offsetWidth)/2});
   $('header h1').textContent=TAB==='home'?'운동 기록':({rec:'기록',stats:'통계',friends:'친구'})[TAB];
   const live=TAB==='rec'&&mine&&sessLive();$('#fin').hidden=!live;if(live)tickSess();
-  const sb=$('#sb');sb.hidden=!(TAB==='home'&&mine);if(!sb.innerHTML)sb.innerHTML='<button class="big" data-a="start">오늘 운동 시작</button>';
+  const sb=$('#sb');sb.hidden=!(TAB==='home'&&mine&&H.sel!==todayStr());if(!sb.innerHTML)sb.innerHTML='<button class="big" data-a="start">오늘 운동 시작</button>';
 }
 // 메모칸: 처음 2줄, 글이 길어지면 아래로 늘어남 (직접 크기 조절은 막음)
 function grow(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
@@ -736,6 +733,10 @@ async function saveMemo(){
   const text=String(D.memo||'').trim().slice(0,200),id=D.date+'_memo',cur=entries.find(e=>e.id===id);
   if(!text){if(!cur)return toast('메모를 입력하세요');await rm(id);D.memo='';return toast('메모를 지웠어요')}
   await put({id,t:'memo',date:D.date,text,ts:Date.now()});toast('메모를 저장했어요');
+}
+async function hwSave(){
+  const kg=+num($('#hwt').value).toFixed(1);if(kg<20||kg>300)return toast('체중을 확인하세요 (20~300kg)');
+  await putMine('w_'+H.sel,{kg,ts:Date.now()});toast('체중 '+kg+'kg 저장했어요');
 }
 async function save(){
   if(viewing!==me)return;
@@ -852,9 +853,11 @@ function act(a,v){
     case 'sub':SUB=v;break;
     case 'view':viewing=v;TAB='home';watch();break;
     case 'start':D.date=todayStr();prefill();loadMemo();sessStart();TAB='rec';break;
-    case 'hday':C2.sel=v;C2.y=+v.slice(0,4);C2.m=+v.slice(5,7)-1;TAB='stats';SUB='cal';break;
+    case 'hsel':H.sel=v;break;
+    case 'hweek':{const i=(new Date(H.sel+'T12:00').getDay()+6)%7;H.off+=+v;const d=monOf(H.off);d.setDate(d.getDate()+i);H.sel=H.off===0?todayStr():fd(d);break} // 같은 요일로 이동(이번 주로 돌아오면 오늘)
+    case 'hgo':D.date=v;D.cat='lift';prefill();loadMemo();if(v===todayStr())sessStart();TAB='rec';break;
+    case 'hwsave':hwSave();return;
     case 'gowt':D.cat='weight';prefill();TAB='rec';break;
-    case 'gowtchart':TAB='stats';SUB='wt';break;
     case 'bm':D.bm=v;if(v){const b=BM[v];D.fmt=b.fmt;D.moves=[...b.moves];D.lim=b.cap||''}else D.moves=[];break;
     case 'rnew':D.rnew=!D.rnew;break;
     case 'ri':D.ri=D.ri.includes(v)?D.ri.filter(k=>k!==v):[...D.ri,v];break;
@@ -884,6 +887,9 @@ function act(a,v){
   render(true);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,b.dataset.v)});
+let SW=null; // 주간 띠를 좌우로 밀면 지난주/다음주
+document.addEventListener('touchstart',e=>{SW=e.target.closest('.wkwrap')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+document.addEventListener('touchend',e=>{if(!SW)return;const t=e.changedTouches[0],dx=t.clientX-SW[0],dy=t.clientY-SW[1];SW=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)act('hweek',dx<0?'1':'-1')},{passive:true});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='imp'){if(t.files[0])importData(t.files[0]);t.value='';return}if(t.id==='gpx'){if(t.files[0])importGpx(t.files[0]);t.value='';return}if(t.dataset&&t.dataset.row){if(rid(t.dataset.row).kind==='s')editSaved(t.dataset.row,t.dataset.f,t.value);return}if(t.dataset&&t.dataset.a&&/SELECT|INPUT/.test(t.tagName))act(t.dataset.a,t.value)});
 document.addEventListener('input',e=>{
   const t=e.target;
