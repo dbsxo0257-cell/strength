@@ -157,7 +157,6 @@ label.dt{display:flex;align-items:center;justify-content:space-between;margin:6p
 <input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)" style="width:100%">
 <p id="lgmsg" class="hint warn" role="status"></p>
 <button class="big" id="lgin">로그인</button><button class="big" id="lgup" style="background:var(--card);color:var(--fg);border-color:var(--line)">가입</button>
-<button class="x" id="lgforgot" style="width:100%">비밀번호를 잊었어요</button>
 <button class="x" id="lglocal" style="width:100%">로그인 없이 쓰기 (이 기기에만 저장)</button></div></div>
 <div id="ov" hidden><div class="box"><p>친구들에게 보일 이름을 정해 주세요.</p><input id="nm" maxlength="12" placeholder="이름" style="width:100%"><button class="big" id="nmok">저장</button></div></div>
 <div id="toast" hidden></div>
@@ -296,7 +295,6 @@ function loginScreen(){return new Promise(res=>{
   $('#lgin').onclick=()=>go('in');$('#lgup').onclick=()=>go('up');
   $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')go('in')});
   $('#lglocal').onclick=()=>{ov.hidden=true;res('local')};
-  $('#lgforgot').onclick=()=>say('닉네임 계정은 메일이 없어서 직접 찾을 수 없어요. 앱 주인에게 비밀번호 재설정을 부탁하세요.');
 })}
 async function initStore(){
   if(!sb)return localStore();
