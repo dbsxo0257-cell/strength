@@ -384,6 +384,7 @@ function recView(){
     h+=sel(CAT.cardio.map(k=>[k,EX[k]]),D.ex,'ex');
     h+=`<p class="hint">${p?`지난 기록 (${md(p.date)}): ${esc(resText(p))}`:'아직 기록이 없어요'}</p>`;
     h+=`<div class="panel"><div class="row">${field('dist','거리(km)')}${field('min','시간(분)')}</div><button class="big" data-a="save">저장</button></div>`;
+    h+='<div class="row"><label class="filebtn">경로 파일(GPX) 불러오기<input type="file" accept=".gpx,application/gpx+xml,text/xml,application/xml" id="gpx" hidden></label></div><p class="hint">Strava·삼성 헬스 등에서 내보낸 .gpx 파일을 고르면 거리와 시간이 채워져요. 확인하고 저장을 누르세요. 위치 좌표는 저장하지 않아요.</p>';
   }else if(D.cat==='weight'){
     const w=weights().filter(x=>x.d<D.date),l=w[w.length-1];
     h+=`<p class="hint">${l?`지난 기록 (${md(l.d)}): ${l.v}kg`:'아직 기록이 없어요'}</p>`+'<div class="panel">'+field('wt','체중(kg)','0.1')+'<button class="big" data-a="save">저장</button></div><p class="hint">체중은 나만 볼 수 있어요. 같은 날짜에 다시 저장하면 덮어써요.</p>';
@@ -422,6 +423,39 @@ function routineHtml(){
 }
 const card=e=>`<div class="card${e.t==='memo'?' memo':''}"><b>${esc(eName(e))}</b><span>${esc(resText(e))}</span>${viewing===me?`<button class="x${D.delId===e.id?' ask':''}" data-a="del" data-v="${esc(e.id)}" aria-label="삭제">${D.delId===e.id?'삭제?':'✕'}</button>`:''}</div>`;
 const backup=()=>'<h3>백업</h3><div class="row"><button data-a="export">내보내기</button><label class="filebtn">불러오기<input type="file" accept=".json,application/json" id="imp" hidden></label></div><p class="hint">내보낸 파일에는 내 기록 전체가 들어 있어요. 불러오면 같은 기록은 덮어쓰고, 없는 기록만 추가돼요.</p>';
+// GPX 파일 -> 거리(km)·시간(분)·날짜·종목. 좌표는 계산에만 쓰고 저장하지 않음
+// shortcut: 점 사이가 3분 넘게 비면 일시정지로 보고 시간에서 뺌, 초속 25m(시속 90km) 넘게 튀는 점은 거리에서 뺌(첫 점이 튀면 앞부분 거리가 빠질 수 있음). 앱마다 일시정지 기록 방식이 달라 시간이 앱 표시와 조금 다를 수 있음
+function parseGpx(txt){
+  const x=new DOMParser().parseFromString(txt,'application/xml');
+  if(x.getElementsByTagName('parsererror').length)throw new Error('xml');
+  const pts=[...x.getElementsByTagNameNS('*','trkpt')].map(n=>{
+    const t=n.getElementsByTagNameNS('*','time')[0];
+    return{la:+n.getAttribute('lat'),lo:+n.getAttribute('lon'),t:t?Date.parse(t.textContent):NaN};
+  }).filter(q=>isFinite(q.la)&&isFinite(q.lo));
+  if(pts.length<2)throw new Error('pts');
+  const R=6371000,rad=Math.PI/180;let m=0,ms=0,a=pts[0],bad=0;
+  for(let i=1;i<pts.length;i++){
+    const b=pts[i],dt=(b.t-a.t)/1000;
+    const h=Math.sin((b.la-a.la)*rad/2)**2+Math.cos(a.la*rad)*Math.cos(b.la*rad)*Math.sin((b.lo-a.lo)*rad/2)**2;
+    const d=2*R*Math.asin(Math.sqrt(h));
+    if(dt>0&&d/dt>25){if(++bad>=5){a=b;bad=0}continue} // 튀는 점은 건너뛰고 마지막 정상 점과 비교. 연속 5번 튀면 그 자리를 새 출발점으로 봄(그 사이 거리는 셈하지 않음)
+    bad=0;m+=d;if(dt>0&&dt<=180)ms+=dt*1000;a=b;
+  }
+  const t0=pts.find(q=>isFinite(q.t));
+  if(!(m>0))throw new Error('dist');
+  const ty=((x.getElementsByTagNameNS('*','type')[0]||{}).textContent||'').toLowerCase();
+  return{dist:+(m/1000).toFixed(2),min:ms>0?+(ms/60000).toFixed(1):'',date:t0?fd(new Date(t0.t)):'',ex:/run|jog/.test(ty)?'run':/cycl|bik/.test(ty)?'bike':/swim/.test(ty)?'swim':/row/.test(ty)?'row':''};
+}
+async function importGpx(file){
+  if(file.size>2e7)return toast('파일이 너무 커요 (20MB 이하)');
+  try{
+    const g=parseGpx(await file.text());
+    if(g.ex)act('ex',g.ex);
+    if(g.date)act('date',g.date);
+    D.dist=g.dist;D.min=g.min;render(true);
+    toast('거리 '+g.dist+'km'+(g.min?' · '+g.min+'분':'')+' 불러왔어요. 확인하고 저장하세요',4000);
+  }catch(e){toast(e.message==='dist'||e.message==='pts'?'경로 점을 찾지 못했어요 (GPX 파일이 맞나요?)':'GPX 파일을 읽지 못했어요')}
+}
 function exportData(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:2,entries,mine:MINE},null,1)],{type:'application/json'}));
   a.download='workout-'+todayStr()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -828,7 +862,7 @@ function act(a,v){
   render(true);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,b.dataset.v)});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='imp'){if(t.files[0])importData(t.files[0]);t.value='';return}if(t.dataset&&t.dataset.row){if(t.dataset.row[0]==='s')editSaved(+t.dataset.row.slice(1),t.dataset.f,t.value);return}if(t.dataset&&t.dataset.a&&/SELECT|INPUT/.test(t.tagName))act(t.dataset.a,t.value)});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='imp'){if(t.files[0])importData(t.files[0]);t.value='';return}if(t.id==='gpx'){if(t.files[0])importGpx(t.files[0]);t.value='';return}if(t.dataset&&t.dataset.row){if(t.dataset.row[0]==='s')editSaved(+t.dataset.row.slice(1),t.dataset.f,t.value);return}if(t.dataset&&t.dataset.a&&/SELECT|INPUT/.test(t.tagName))act(t.dataset.a,t.value)});
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.dataset&&t.dataset.row){if(t.dataset.row[0]==='d'){const x=D.rows[+t.dataset.row.slice(1)];if(x)x[t.dataset.f]=t.value}return}
