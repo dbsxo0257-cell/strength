@@ -95,6 +95,22 @@ svg.ic{width:22px;height:22px;background:none;fill:none;stroke:currentColor;stro
 .heat .t{outline:2px solid var(--acc);outline-offset:-2px}
 .heat .fu{background:none;border:1px dashed var(--line);pointer-events:none}
 button.stat{width:100%;text-align:left}
+.shead,.srow{display:grid;grid-template-columns:38px 1fr 1fr 1fr 44px;gap:6px;align-items:center}
+.shead{font-size:12px;color:var(--mut);text-align:center;padding:8px 0 2px}
+.srow{margin:6px 0;padding:2px;border-radius:var(--r)}
+.srow.done{background:var(--soft)}
+.srow .pv{font-size:13px;color:var(--mut);text-align:center;white-space:nowrap}
+.srow input{text-align:center;padding:6px 2px;min-width:0}
+.srow.done input{background:none;border-color:transparent}
+.sn{padding:0;min-height:40px;border:0;background:none;font-weight:700}
+.sn.wu{color:var(--warn)}
+.ck{padding:0;min-height:44px;width:44px}
+.ck.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.row.opt{flex-wrap:wrap}
+#fin{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:4;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}
+#fin .big{width:auto;margin:0;padding:9px 22px}
+#fin b{font-variant-numeric:tabular-nums;font-size:18px;margin-left:6px}
+#fin[hidden],body.rest #fin{display:none}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--soft);border-radius:var(--r);padding:3px;margin:10px 0}
 .seg .pill{border:0;background:none;border-radius:8px;min-height:38px;padding:4px 2px;font-size:14px;color:var(--mut)}
 .seg .pill.on{background:var(--card);color:var(--acc);font-weight:700;box-shadow:0 1px 2px #0002}
@@ -126,8 +142,9 @@ label.dt{display:flex;align-items:center;justify-content:space-between;margin:6p
 <div id="note" class="hint warn" hidden>로그인 없이 쓰는 중이에요. 기록은 이 기기에만 저장되고 친구와 공유되지 않아요. (로그인하려면 새로고침)</div>
 <main id="app"></main>
 <div id="sb" hidden></div>
+<div id="fin" hidden><span>운동 시간<b id="fint">0:00</b></span><button class="big" data-a="finish">운동 완료</button></div>
 <nav id="bar" aria-label="메뉴"></nav>
-<div id="tm" hidden><button data-t="-15">-15초</button><span id="tmt">0:00</span><button data-t="15">+15초</button><button data-t="x" aria-label="타이머 닫기">닫기</button></div>
+<div id="tm" hidden><button data-t="-10">-10초</button><span id="tmt">0:00</span><button data-t="10">+10초</button><button data-t="x" aria-label="타이머 닫기">닫기</button></div>
 <div id="lg" hidden><div class="box"><p><b>로그인</b><br><span class="hint">친구와 기록을 공유하려면 로그인하세요. 처음이면 닉네임과 비밀번호를 정하고 가입을 누르세요.</span></p>
 <input id="em" type="text" autocomplete="username" maxlength="12" placeholder="닉네임 (한글·영문·숫자 2~12자)" style="width:100%;margin-bottom:8px">
 <input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)" style="width:100%">
@@ -150,7 +167,8 @@ const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</sv
 // 체중·루틴은 MINE(나만 보는 저장 공간)에 있다. 키: 'w_날짜' = 체중, 'r_...' = 루틴
 const weights=()=>Object.keys(MINE).filter(k=>/^w_\d{4}-\d\d-\d\d$/.test(k)&&MINE[k]&&+MINE[k].kg>0).sort().map(k=>({d:k.slice(2),v:+MINE[k].kg}));
 const routines=()=>Object.keys(MINE).filter(k=>/^r_/.test(k)&&MINE[k]&&typeof MINE[k].name==='string'&&Array.isArray(MINE[k].items)).map(k=>({id:k,...MINE[k]})).sort((a,b)=>(a.ts||0)-(b.ts||0));
-const dayCount=()=>{const c={};entries.forEach(e=>{if(e&&e.date&&e.t!=='memo')c[e.date]=(c[e.date]||0)+1});return c};
+const NOREC=new Set(['memo','session']); // 운동 기록이 아닌 항목(메모·운동 시간)은 운동한 날 계산에서 뺌
+const dayCount=()=>{const c={};entries.forEach(e=>{if(e&&e.date&&!NOREC.has(e.t))c[e.date]=(c[e.date]||0)+1});return c};
 // 연속 일수: 오늘 기록이 아직 없으면 어제까지 이어진 것으로 센다. 연속 주: 주(월~일) 3일 이상 운동한 주가 이어진 수
 function streaks(){
   const c=dayCount(),has=d=>!!c[d],t=new Date();t.setHours(12,0,0,0);
@@ -285,7 +303,7 @@ let ST,me,viewing,entries=[],members=[],unsub=()=>{},loaded=false,dirty=false,TA
 let rest0=90;try{const r=localStorage.getItem('wk-rest');if(r!==null)rest0=+r}catch(e){}
 let RB={};try{RB=JSON.parse(localStorage.getItem('wk-rest-by'))||{}}catch(e){} // 종목별 휴식 시간 (이 기기에만 저장)
 const restFor=ex=>RB[ex]!==undefined?RB[ex]:rest0;
-const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],w:'',r:'',dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,edit:null,ew:'',er:'',ewu:false,wu:false,memo:'',bm:'',wt:'',rt:'',rn:'',ri:[],rnew:false,part:'가슴'};
+const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,rows:[],rkey:'',memo:'',bm:'',wt:'',rt:'',rn:'',ri:[],rnew:false,part:'가슴'};
 const C={cat:'lift',ex:'bench',metric:'maxw',wod:'',range:'all'};
 D.rest=restFor(D.ex);
 const C2={y:new Date().getFullYear(),m:new Date().getMonth(),sel:todayStr()}; // 달력
@@ -299,9 +317,10 @@ const cfKey=e=>e.fmt+'|'+(e.fmt==='ft'?'':e.cap)+'|'+e.moves.join(',')+(e.bm?'|'
 const cfName=e=>e.bm&&BM[e.bm]?BM[e.bm].n+' · '+FMT[e.fmt]+(e.fmt==='ft'?'':' '+e.cap+'분'):FMT[e.fmt]+(e.fmt==='ft'?'':' '+e.cap+'분')+' · '+e.moves.map(k=>EX[k]||k).join('·');
 const nameOf=id=>(members.find(m=>m.id===id)||{}).name||'친구';
 
-function eName(e){if(e.t==='memo')return '메모';return e.t==='cf'?cfName(e):(EX[e.ex]||e.ex)}
+function eName(e){if(e.t==='memo')return '메모';if(e.t==='session')return '운동 시간';return e.t==='cf'?cfName(e):(EX[e.ex]||e.ex)}
 function resText(e){
   if(e.t==='memo')return String(e.text||'');
+  if(e.t==='session')return durTxt(+e.min||0);
   if(e.t==='lift')return e.sets.map(s=>(s[2]?'웜업 ':'')+(+s[0]>0?s[0]:BW.has(e.ex)?'맨몸':s[0])+'×'+s[1]).join(' · ');
   if(e.t==='cardio'){const p=e.dist>0&&e.min>0?' ('+mmss(e.min*60/e.dist)+'/km)':'';return(e.dist?e.dist+'km ':'')+(e.min?e.min+'분':'')+p}
   if(e.fmt==='ft')return mmss(e.score);
@@ -313,10 +332,7 @@ const better=(fmt,a,b)=>fmt==='ft'?a<b:a>b;
 
 function prefill(){
   if(D.cat==='lift'){
-    const ws=a=>a.filter(x=>!x[2]); // 워밍업 세트는 제외하고 본세트 기준으로 채움
-    const t=entries.find(e=>e.id===liftId(D.date,D.ex)),n=t?ws(t.sets).length:0,p=lastLift(D.ex,D.date);
-    const s=(p&&(ws(p.sets)[n]||ws(p.sets).slice(-1)[0]))||(t&&ws(t.sets).slice(-1)[0])||['',''];
-    D.w=s[0];D.r=s[1];
+    buildRows();
   }else if(D.cat==='cardio'){
     const l=exList(D.ex).filter(e=>e.t==='cardio'),p=l[l.length-1];
     D.dist=p&&p.dist||'';D.min=p&&p.min||'';
@@ -341,16 +357,21 @@ function recView(){
     if(!(LIFT[D.part]||[]).includes(D.ex))D.part=PART[D.ex]&&LIFT[PART[D.ex]]?PART[D.ex]:D.part;
     h+=pills(Object.keys(LIFT).map(k=>[k,k]),D.part,'part')+sel((LIFT[D.part]||[]).map(k=>[k,EX[k]]),D.ex,'ex');
     h+=`<p class="hint">${p?`지난 기록 (${md(p.date)}): ${esc(resText(p))}`:'아직 기록이 없어요'}</p>`;
-    h+=`<div class="panel"><div class="row"><label>${BW.has(D.ex)?'추가 무게(kg) · 맨몸 0':'무게(kg)'}<input type="number" inputmode="decimal" min="0" step="any" data-k="w" value="${esc(D.w)}"></label><label>횟수<input type="number" inputmode="numeric" min="0" step="1" data-k="r" value="${esc(D.r)}"></label></div>`
-     +`<div class="row opt"><label class="chk"><input type="checkbox" data-k="wu"${D.wu?' checked':''}>워밍업 (기록 제외)</label><select data-k="rest" aria-label="휴식 시간">${[[0,'휴식 안 함'],[60,'휴식 1분'],[90,'휴식 1분 30초'],[120,'휴식 2분'],[180,'휴식 3분']].map(([s,n])=>`<option value="${s}"${+D.rest===s?' selected':''}>${n}</option>`).join('')}</select></div>`
-     +'<button class="big" data-a="save">세트 저장</button></div>';
-    let wi=0;
-    h+=(t&&t.sets.length?'<h3>세트 기록</h3>':'')+'<ol class="sets">'+(t?t.sets:[]).map((s,i)=>{
-      const lab=s[2]?'워밍업':(++wi)+'세트';
-      return D.edit===i
-        ?`<li><div class="row"><input type="number" inputmode="decimal" min="0" step="any" data-k="ew" value="${esc(D.ew)}" aria-label="무게(kg)"> × <input type="number" inputmode="numeric" min="0" step="1" data-k="er" value="${esc(D.er)}" aria-label="횟수"></div><label class="chk"><input type="checkbox" data-k="ewu"${D.ewu?' checked':''}>웜업</label><button class="x ask" data-a="saveedit">저장</button><button class="x" data-a="canceledit">취소</button></li>`
-        :`<li><button class="setbtn" data-a="editset" data-v="${i}" aria-label="${lab} 수정">${lab} &nbsp;${wtxt(D.ex,s[0])} × ${s[1]}회</button><button class="x" data-a="delset" data-v="${i}" aria-label="${lab} 삭제">✕</button></li>`;
-    }).join('')+'</ol>';
+    if(D.rkey!==D.ex+'|'+D.date)buildRows();
+    const sv=t?t.sets:[],n=sv.length,bw=BW.has(D.ex);
+    const pv=i=>{const x=p&&p.sets[i];return x?(+x[0]>0?x[0]:bw?'맨몸':'0')+'×'+x[1]:'-'};
+    let wc=0;
+    const row=(x,i,saved)=>{
+      const wu=saved?!!x[2]:x.wu;if(!wu)wc++;
+      const id=saved?'s'+i:'d'+(i-n),w=saved?x[0]:x.w,r=saved?x[1]:x.r;
+      return `<div class="srow${saved?' done':''}"><button class="sn${wu?' wu':''}" data-a="rowwu" data-v="${id}" aria-label="워밍업 표시 바꾸기">${wu?'W':wc}</button><span class="pv">${esc(pv(i))}</span>`
+       +`<input type="number" inputmode="decimal" min="0" step="any" data-row="${id}" data-f="w" value="${esc(w)}" aria-label="무게(kg)"><input type="number" inputmode="numeric" min="0" step="1" data-row="${id}" data-f="r" value="${esc(r)}" aria-label="횟수">`
+       +`<button class="ck${saved?' on':''}" data-a="rowck" data-v="${id}" aria-label="${saved?'완료 취소':'세트 완료'}">${saved?'✓':''}</button></div>`;
+    };
+    h+=`<div class="panel"><div class="shead"><span>세트</span><span>이전</span><span>${bw?'+kg':'kg'}</span><span>횟수</span><span>완료</span></div>`
+     +sv.map((x,i)=>row(x,i,true)).join('')+D.rows.map((x,j)=>row(x,n+j,false)).join('')
+     +`<div class="row opt"><button data-a="rowadd">+ 추가</button><button data-a="rowdel"${D.rows.length>1?'':' disabled'}>− 삭제</button><select data-k="rest" aria-label="휴식 시간">${[[0,'휴식 안 함'],[60,'휴식 1분'],[90,'휴식 1분 30초'],[120,'휴식 2분'],[180,'휴식 3분']].map(([s,n])=>`<option value="${s}"${+D.rest===s?' selected':''}>${n}</option>`).join('')}</select></div></div>`
+     +'<p class="hint">칸을 채우고 ✓를 누르면 저장돼요. 번호를 누르면 워밍업(W)으로 바뀌어요.</p>';
   }else if(D.cat==='cardio'){
     const l=exList(D.ex).filter(e=>e.t==='cardio'),p=l[l.length-1];
     h+=sel(CAT.cardio.map(k=>[k,EX[k]]),D.ex,'ex');
@@ -402,7 +423,7 @@ async function importData(file){
   try{
     const j=JSON.parse(await file.text());
     const ok=(Array.isArray(j.entries)?j.entries:[]).filter(e=>e&&typeof e.id==='string'&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&(
-      e.t==='lift'&&Array.isArray(e.sets)||e.t==='cardio'||e.t==='cf'&&Array.isArray(e.moves)&&typeof e.score==='number'||e.t==='memo'&&typeof e.text==='string'));
+      e.t==='lift'&&Array.isArray(e.sets)||e.t==='cardio'||e.t==='cf'&&Array.isArray(e.moves)&&typeof e.score==='number'||e.t==='memo'&&typeof e.text==='string'||e.t==='session'&&+e.min>0));
     const mk=Object.entries(j.mine&&typeof j.mine==='object'?j.mine:{}).filter(([k,v])=>v&&(/^w_\d{4}-\d\d-\d\d$/.test(k)&&+v.kg>0||/^r_/.test(k)&&typeof v.name==='string'&&Array.isArray(v.items)));
     if(!ok.length&&!mk.length)return toast('불러올 기록이 없어요');
     for(const e of ok){const i=entries.findIndex(x=>x.id===e.id);if(i<0)entries.push(e);else entries[i]=e}
@@ -425,7 +446,7 @@ function listView(){
 const pad=n=>String(n).padStart(2,'0');
 const fd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 function calView(){
-  const W=new Set();entries.forEach(e=>{if(e.date&&e.t!=='memo')W.add(e.date)});
+  const W=new Set();entries.forEach(e=>{if(e.date&&!NOREC.has(e.t))W.add(e.date)});
   const first=new Date(C2.y,C2.m,1).getDay(),days=new Date(C2.y,C2.m+1,0).getDate(),td=todayStr();
   let h=`<div class="calhead"><button data-a="cprev" aria-label="이전 달">◀</button><b>${C2.y}년 ${C2.m+1}월</b><button data-a="cnext" aria-label="다음 달">▶</button></div><div class="cal">`+[...'일월화수목금토'].map(x=>`<i>${x}</i>`).join('')+'<span></span>'.repeat(first);
   for(let d=1;d<=days;d++){const k=C2.y+'-'+pad(C2.m+1)+'-'+pad(d);h+=`<button class="day${W.has(k)?' w':''}${k===C2.sel?' sel':''}${k===td?' td':''}" data-a="cday" data-v="${k}">${d}</button>`}
@@ -443,7 +464,7 @@ function period(mode,off){
 function stats(a,b){
   const s={days:new Set(),sets:0,vol:0,km:0,min:0,wod:0,parts:{}};
   entries.forEach(e=>{
-    if(!e.date||e.date<a||e.date>b||e.t==='memo')return;
+    if(!e.date||e.date<a||e.date>b||NOREC.has(e.t))return;
     try{
       if(e.t==='lift')e.sets.forEach(x=>{
         if(x[2])return; // 워밍업 제외
@@ -550,7 +571,7 @@ function homeView(){
   h+=`<button class="stat" data-a="tab" data-v="stats"><span>이번 달<small>운동한 날 · 총 볼륨</small></span><b>${ms.d}일 · ${Math.round(ms.vol).toLocaleString()}kg</b></button>`;
   if(mine){const w=weights(),l=w[w.length-1],pv=w[w.length-2];
     h+=`<button class="stat" data-a="${l?'gowtchart':'gowt'}"><span>체중<small>${l?'최근 '+md(l.d)+(pv?' · 이전 대비 '+(l.v-pv.v>0?'+':'')+(+(l.v-pv.v).toFixed(1))+'kg':''):'나만 볼 수 있어요'}</small></span><b>${l?l.v+'kg':'기록하기'}</b></button>`}
-  const rc=entries.filter(e=>e&&e.date&&e.t!=='memo').sort(byDate).reverse().slice(0,3);
+  const rc=entries.filter(e=>e&&e.date&&!NOREC.has(e.t)).sort(byDate).reverse().slice(0,3);
   if(rc.length)h+='<h3>최근 운동</h3>'+rc.map(e=>{try{return `<div class="card"><b>${esc(eName(e))}</b><span>${esc(md(e.date))} · ${esc(resText(e))}</span></div>`}catch(x){return ''}}).join('');
   return h;
 }
@@ -590,6 +611,7 @@ function render(force){
   document.querySelectorAll('textarea').forEach(grow);
   document.querySelectorAll('.scr').forEach(r=>{const o=r.querySelector('.pill.on');if(o)r.scrollLeft=o.offsetLeft-(r.clientWidth-o.offsetWidth)/2});
   $('header h1').textContent=TAB==='home'?'운동 기록':({rec:'기록',stats:'통계',friends:'친구'})[TAB];
+  const live=TAB==='rec'&&mine&&sessLive();$('#fin').hidden=!live;if(live)tickSess();
   const sb=$('#sb');sb.hidden=!(TAB==='home'&&mine);if(!sb.innerHTML)sb.innerHTML='<button class="big" data-a="start">오늘 운동 시작</button>';
 }
 // 메모칸: 처음 2줄, 글이 길어지면 아래로 늘어남 (직접 크기 조절은 막음)
@@ -625,7 +647,7 @@ async function saveRoutine(){
 }
 function startRoutine(id){
   const r=routines().find(x=>x.id===id);if(!r)return;
-  D.rt=id;D.cat='lift';D.ex=r.items.find(k=>CAT.lift.includes(k))||D.ex;D.part=PART[D.ex]||D.part;D.rest=restFor(D.ex);D.wu=false;prefill();
+  D.rt=id;D.cat='lift';D.ex=r.items.find(k=>CAT.lift.includes(k))||D.ex;D.part=PART[D.ex]||D.part;D.rest=restFor(D.ex);prefill();
 }
 async function logout(){try{await sb.auth.signOut()}catch(e){}location.reload()}
 // 새 기록 판단: 같은 종목에 이전 기록이 있을 때만 (첫 기록은 알리지 않음)
@@ -656,13 +678,7 @@ async function save(){
     const kg=+num(D.wt).toFixed(1);if(kg<20||kg>300)return toast('체중을 확인하세요 (20~300kg)');
     await putMine('w_'+D.date,{kg,ts:Date.now()});return toast('체중 '+kg+'kg 저장했어요');
   }
-  if(D.cat==='lift'){
-    const w=num(D.w),r=num(D.r);if(r<=0)return toast('횟수를 입력하세요');
-    const id=liftId(D.date,D.ex),cur=entries.find(e=>e.id===id);
-    const bwr=BW.has(D.ex)&&!(w>0),pr=!D.wu&&(bwr?prReps(D.ex,r):prLift(D.ex,w)),st=D.wu?[w,r,1]:[w,r];
-    await put(cur?{...cur,sets:[...cur.sets,st]}:{id,t:'lift',date:D.date,ex:D.ex,sets:[st],ts:Date.now()});
-    startRest();if(pr)toast('새 기록! '+EX[D.ex]+' '+(bwr?r+'회':w+'kg'),4000);
-  }else if(D.cat==='cardio'){
+  if(D.cat==='cardio'){
     const dist=num(D.dist),min=num(D.min);if(dist<=0&&min<=0)return toast('거리나 시간을 입력하세요');
     const pr=prCardio(D.ex,dist,min);
     await put({id:D.date+'_'+D.ex+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:'cardio',date:D.date,ex:D.ex,dist,min,ts:Date.now()});
@@ -683,37 +699,82 @@ function cfBuild(){
   else{const lim=num(D.lim);if(lim<=0)return '총 시간을 입력하세요';const d=num(D.done);e.cap=lim;e.score=d?Math.min(d,lim):lim}
   return e;
 }
-async function delSet(i){
-  const cur=entries.find(e=>e.id===liftId(D.date,D.ex));if(!cur)return;
-  const sets=cur.sets.filter((_,j)=>j!==i);
-  if(sets.length)await put({...cur,sets});else await rm(cur.id);
+// 세트 표: 저장된 세트(entry.sets)는 체크된 줄, 아직 안 한 세트는 D.rows(저장 전 초안). 지난 운동의 세트 구성을 초안으로 미리 채움
+function buildRows(){
+  const t=entries.find(e=>e.id===liftId(D.date,D.ex)),sv=t?t.sets:[],p=lastLift(D.ex,D.date);
+  D.rows=(p?p.sets.slice(sv.length):[]).map(s=>({w:s[0],r:s[1],wu:!!s[2]}));
+  if(!D.rows.length){const l=sv[sv.length-1]||(p&&p.sets[p.sets.length-1]);D.rows=[{w:l?l[0]:'',r:l?l[1]:'',wu:false}]}
+  D.rkey=D.ex+'|'+D.date;
 }
-function editSet(i){
+async function rowCheck(id){
+  if(viewing!==me)return;
+  const i=+id.slice(1),cur=entries.find(e=>e.id===liftId(D.date,D.ex));
+  if(id[0]==='s'){ // 체크 해제: 저장된 세트를 빼고 초안 맨 앞으로 되돌림
+    const x=cur&&cur.sets[i];if(!x)return;
+    D.rows.unshift({w:x[0],r:x[1],wu:!!x[2]});
+    const sets=cur.sets.filter((_,j)=>j!==i);
+    return sets.length?put({...cur,sets}):rm(cur.id);
+  }
+  const x=D.rows[i];if(!x)return;
+  const w=num(x.w),r=num(x.r);if(r<=0)return toast('횟수를 입력하세요');
+  const bwr=BW.has(D.ex)&&!(w>0),pr=!x.wu&&(bwr?prReps(D.ex,r):prLift(D.ex,w)),st=x.wu?[w,r,1]:[w,r];
+  D.rows.splice(i,1);if(!D.rows.length)D.rows.push({w:st[0],r:st[1],wu:false});
+  if(D.date===todayStr()&&!entries.some(e=>e.id===todayStr()+'_session'))sessStart();
+  await put(cur?{...cur,sets:[...cur.sets,st]}:{id:liftId(D.date,D.ex),t:'lift',date:D.date,ex:D.ex,sets:[st],ts:Date.now()});
+  startRest();if(pr)toast('새 기록! '+EX[D.ex]+' '+(bwr?r+'회':w+'kg'),4000);
+}
+async function rowWu(id){
+  const i=+id.slice(1);
+  if(id[0]==='d'){const x=D.rows[i];if(x)x.wu=!x.wu;return render(true)}
   const cur=entries.find(e=>e.id===liftId(D.date,D.ex)),x=cur&&cur.sets[i];if(!x)return;
-  D.edit=i;D.ew=x[0];D.er=x[1];D.ewu=!!x[2];
+  await put({...cur,sets:cur.sets.map((y,j)=>j===i?(y[2]?[y[0],y[1]]:[y[0],y[1],1]):y)});
 }
-async function saveEdit(){
-  const cur=entries.find(e=>e.id===liftId(D.date,D.ex));if(!cur||D.edit===null)return;
-  const r=num(D.er);if(r<=0)return toast('횟수를 입력하세요');
-  const i=D.edit;D.edit=null;
-  await put({...cur,sets:cur.sets.map((x,j)=>j===i?(D.ewu?[num(D.ew),r,1]:[num(D.ew),r]):x)});
+async function editSaved(i,f,v){ // 체크된 줄의 칸을 고치면 바로 저장
+  const cur=entries.find(e=>e.id===liftId(D.date,D.ex)),x=cur&&cur.sets[i];if(!x)return;
+  const w=f==='w'?num(v):x[0],r=f==='r'?num(v):x[1];
+  if(r<=0){toast('횟수를 입력하세요');return render(true)}
+  await put({...cur,sets:cur.sets.map((y,j)=>j===i?(y[2]?[w,r,1]:[w,r]):y)});
+}
+
+// ---------- 운동 시간 ----------
+// 시작 시각은 이 기기에만 저장(localStorage). 첫 세트를 체크하거나 홈의 '오늘 운동 시작'을 누르면 시작, '운동 완료'를 누르면 기록으로 남김
+// shortcut: 다른 기기와 시간이 이어지지 않음, 완료를 안 누르고 하루가 지나면 그 시간은 버려짐
+let SESS=null;try{SESS=JSON.parse(localStorage.getItem('wk-sess'))}catch(e){}
+const sessLive=()=>SESS&&SESS.d===todayStr()&&Date.now()-SESS.s<864e5?SESS:null;
+function sessSave(){try{SESS?localStorage.setItem('wk-sess',JSON.stringify(SESS)):localStorage.removeItem('wk-sess')}catch(e){}}
+function sessStart(){if(!sessLive()){SESS={d:todayStr(),s:Date.now()};sessSave()}}
+const hms=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
+const durTxt=m=>m>=60?Math.floor(m/60)+'시간 '+(m%60)+'분':m+'분';
+function tickSess(){const s=sessLive(),e=$('#fint');if(s&&e)e.textContent=hms(Date.now()-s.s)}
+setInterval(tickSess,1000);
+async function finish(){
+  const s=sessLive();if(!s||viewing!==me)return;
+  const min=Math.max(1,Math.round((Date.now()-s.s)/60000)),id=s.d+'_session',cur=entries.find(e=>e.id===id);
+  SESS=null;sessSave();closeRest();
+  await put({id,t:'session',date:s.d,min:(cur&&+cur.min||0)+min,ts:Date.now()});
+  let sets=0,vol=0;entries.forEach(e=>{if(e.t==='lift'&&e.date===s.d&&Array.isArray(e.sets))e.sets.forEach(x=>{if(!x[2]){sets++;vol+=(+x[0]||0)*(+x[1]||0)}})});
+  toast('운동 완료! '+durTxt((cur&&+cur.min||0)+min)+' · '+sets+'세트'+(vol?' · '+Math.round(vol).toLocaleString()+'kg':''),5000);
 }
 async function del(id){if(D.delId===id){D.delId=null;await rm(id)}else{D.delId=id;render(true)}}
 
 function act(a,v){
-  if(!/edit/.test(a))D.edit=null;
   switch(a){
     case 'tab':TAB=v;break;
-    case 'cat':if(D.cat==='lift')D.lx=D.ex;D.cat=v;if(v==='lift'&&CAT.lift.includes(D.lx))D.ex=D.lx;if((v==='lift'||v==='cardio')&&!CAT[v].includes(D.ex))D.ex=v==='lift'?LIFT[D.part][0]:CAT[v][0];D.rest=restFor(D.ex);D.wu=false;prefill();break;
-    case 'ex':D.ex=v;D.part=PART[v]||D.part;D.rest=restFor(v);D.wu=false;prefill();break;
-    case 'part':D.part=v;D.ex=LIFT[v][0];D.rest=restFor(D.ex);D.wu=false;prefill();break;
-    case 'date':if(v){D.date=v;D.wu=false;prefill();loadMemo()}break;
+    case 'cat':if(D.cat==='lift')D.lx=D.ex;D.cat=v;if(v==='lift'&&CAT.lift.includes(D.lx))D.ex=D.lx;if((v==='lift'||v==='cardio')&&!CAT[v].includes(D.ex))D.ex=v==='lift'?LIFT[D.part][0]:CAT[v][0];D.rest=restFor(D.ex);prefill();break;
+    case 'ex':D.ex=v;D.part=PART[v]||D.part;D.rest=restFor(v);prefill();break;
+    case 'part':D.part=v;D.ex=LIFT[v][0];D.rest=restFor(D.ex);prefill();break;
+    case 'date':if(v){D.date=v;prefill();loadMemo()}break;
     case 'fmt':D.fmt=v;break;
     case 'mv':D.moves=D.moves.includes(v)?D.moves.filter(k=>k!==v):[...D.moves,v];break;
     case 'save':save();return;
+    case 'rowck':rowCheck(v);return;
+    case 'rowwu':rowWu(v);return;
+    case 'rowadd':{const l=D.rows[D.rows.length-1]||{w:'',r:''};D.rows.push({w:l.w,r:l.r,wu:false});break}
+    case 'rowdel':if(D.rows.length>1)D.rows.pop();break;
+    case 'finish':finish();return;
     case 'sub':SUB=v;break;
     case 'view':viewing=v;TAB='home';watch();break;
-    case 'start':D.date=todayStr();prefill();loadMemo();TAB='rec';break;
+    case 'start':D.date=todayStr();prefill();loadMemo();sessStart();TAB='rec';break;
     case 'hday':C2.sel=v;C2.y=+v.slice(0,4);C2.m=+v.slice(5,7)-1;TAB='stats';SUB='cal';break;
     case 'gowt':D.cat='weight';prefill();TAB='rec';break;
     case 'gowtchart':TAB='stats';SUB='wt';break;
@@ -726,7 +787,6 @@ function act(a,v){
     case 'wdel':delMine('w_'+v);return;
     case 'rename':askName();return;
     case 'logout':logout();return;
-    case 'delset':delSet(+v);return;
     case 'del':del(v);return;
     case 'export':exportData();return;
     case 'savememo':saveMemo();return;
@@ -737,9 +797,6 @@ function act(a,v){
     case 'sm':S2.mode=v;S2.off=0;break;
     case 'sprev':S2.off--;break;
     case 'snext':if(S2.off<0)S2.off++;break;
-    case 'editset':editSet(+v);break;
-    case 'saveedit':saveEdit();return;
-    case 'canceledit':D.edit=null;break;
     case 'ccat':C.cat=v;C.ex=v==='lift'?'bench':CAT[v][0];C.metric=v==='lift'?'maxw':'dist';break;
     case 'cex':C.ex=v;if(C.cat==='lift')C.metric=BW.has(v)?'maxr':'maxw';break;
     case 'cm':C.metric=v;break;
@@ -750,9 +807,11 @@ function act(a,v){
   render(true);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,b.dataset.v)});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='imp'){if(t.files[0])importData(t.files[0]);t.value='';return}if(t.dataset&&t.dataset.a&&/SELECT|INPUT/.test(t.tagName))act(t.dataset.a,t.value)});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='imp'){if(t.files[0])importData(t.files[0]);t.value='';return}if(t.dataset&&t.dataset.row){if(t.dataset.row[0]==='s')editSaved(+t.dataset.row.slice(1),t.dataset.f,t.value);return}if(t.dataset&&t.dataset.a&&/SELECT|INPUT/.test(t.tagName))act(t.dataset.a,t.value)});
 document.addEventListener('input',e=>{
-  const t=e.target,k=t.dataset&&t.dataset.k;if(!k)return;
+  const t=e.target;
+  if(t.dataset&&t.dataset.row){if(t.dataset.row[0]==='d'){const x=D.rows[+t.dataset.row.slice(1)];if(x)x[t.dataset.f]=t.value}return}
+  const k=t.dataset&&t.dataset.k;if(!k)return;
   if(t.tagName==='TEXTAREA')grow(t);
   D[k]=t.type==='checkbox'?t.checked:t.value;
   if(k==='rest'){D.rest=+t.value;RB[D.ex]=D.rest;try{localStorage.setItem('wk-rest-by',JSON.stringify(RB))}catch(x){}}
