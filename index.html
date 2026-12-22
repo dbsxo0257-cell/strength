@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>운동 기록</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#2a7348">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe2">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131a14">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,11 +18,13 @@
 :root{--bg:#f4efe2;--fg:#1e2b21;--mut:#5b6a5d;--card:#fffdf7;--soft:#e3ecd9;--acc:#2a7348;--accfg:#fff;--line:#ddd6c3;--warn:#a34a07;--h1:#cfe3c6;--h2:#9bc79a;--h3:#5ea46f;--h4:#2a7348;--sans:'Pretendard Variable',Pretendard,system-ui,-apple-system,"Malgun Gothic",sans-serif;--serif:var(--sans);--r:14px;--rp:20px}
 @media(prefers-color-scheme:dark){:root{--bg:#131a14;--fg:#e8efe6;--mut:#a3b2a4;--card:#1c261e;--soft:#28352b;--acc:#7fc796;--accfg:#0c1a11;--line:#2d3a2f;--warn:#fbbf24;--h1:#28402d;--h2:#3d6a48;--h3:#5fa06f;--h4:#8fd3a2}}
 *{box-sizing:border-box}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none} /* 탭 깜빡임 없애기, 가로 전환 때 글자 안 커지게, 위로 당겨 새로고침(입력 중인 세트가 사라짐) 막기 */
+button,[role=button]{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none} /* 탭 지연 줄이기, 길게 눌러도 버튼 글자가 선택되지 않게 */
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 var(--sans);padding-bottom:150px}
 header{flex-wrap:wrap;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:16px 14px 0}
 h1{font-size:22px;margin:0;font-family:var(--serif)}
 main,#note{max-width:560px;margin:0 auto;padding:0 14px}
-select,input,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:9px 10px;min-height:44px}
+select,input,textarea{font:inherit;font-size:16px /* 13px 라벨 안의 입력칸이 작아지면 아이폰이 입력할 때 화면을 확대함 */;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:9px 10px;min-height:44px}
 select{max-width:100%}
 textarea{resize:none;overflow:hidden;line-height:1.4;display:block}
 input[type=number]{width:100%;min-width:0}
@@ -156,7 +159,7 @@ label.dt{display:flex;align-items:center;justify-content:space-between;margin:6p
 <nav id="bar" aria-label="메뉴"></nav>
 <div id="tm" hidden><button data-t="-10">-10초</button><span id="tmt">0:00</span><button data-t="10">+10초</button><button data-t="x" aria-label="타이머 닫기">닫기</button></div>
 <div id="lg" hidden><div class="box"><p><b>로그인</b><br><span class="hint">친구와 기록을 공유하려면 로그인하세요. 처음이면 닉네임과 비밀번호를 정하고 가입을 누르세요.</span></p>
-<input id="em" type="text" autocomplete="username" maxlength="12" placeholder="닉네임 (한글·영문·숫자 2~12자)" style="width:100%;margin-bottom:8px">
+<input id="em" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="12" placeholder="닉네임 (한글·영문·숫자 2~12자)" style="width:100%;margin-bottom:8px">
 <input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)" style="width:100%">
 <p id="lgmsg" class="hint warn" role="status"></p>
 <button class="big" id="lgin">로그인</button><button class="big" id="lgup" style="background:var(--card);color:var(--fg);border-color:var(--line)">가입</button>
