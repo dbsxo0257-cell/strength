@@ -159,7 +159,7 @@ const CAT={lift:[],cardio:['run','bike','row','swim'],
 const CATN={lift:'헬스',cardio:'유산소',cf:'크로스핏'};
 Object.assign(EX,{situp:'싯업',airsq:'에어스쿼트',clean:'클린',dip:'링 딥스'});
 CAT.cf.push('situp','airsq','clean','dip','run','dead'); // 벤치마크 WOD에 필요한 동작
-// 헬스 종목: 부위별 (사용자가 정한 목록. 바꾸려면 여기만 고치면 됨). 스러스터·링 딥스는 예전 기록 표시와 크로스핏용으로만 남김
+// 헬스 종목: 부위별 (사용자가 정한 목록. 바꾸려면 여기만 고치면 됨). 링 딥스(dip)는 크로스핏용으로만 있음
 const LIFT={
  '가슴':['pushup','dips','bench','incbench','dbbench','dbinc','smithinc','chestpress','benchm','incm','cablefly','flym'],
  '등':['pullup','brow','dbincrow','tbar','tbarm','cablerow','seatrow','lat','armpd','lowrow','midrow','highrow','dyrow','rackpull'],
@@ -167,7 +167,7 @@ const LIFT={
  '팔':['curl','dbcurl','cgbp','pushdown'],
  '하체':['squat','frontsq','smithsq','hacksq','bulg','goblet','vsq','dead','legpress','legext','legcurl','hipabd','hipthrust'],
  '복근':['situp','vup','hlr','t2b'],
- '역도':['clean','cj','snatch','ohs']
+ '역도':['clean','cj','snatch','ohs','thruster']
 };
 CAT.lift=Object.values(LIFT).flat();
 const BW=new Set(['pushup','dips','pullup','situp','vup','hlr','t2b']); // 맨몸 종목: 무게 0이면 '맨몸', 기록은 횟수 기준
