@@ -89,6 +89,7 @@ label.filebtn{display:inline-flex;align-items:center;margin:0;background:var(--c
 .ssp{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:70dvh;display:flex;flex-direction:column;background:var(--card);border-radius:var(--rp) var(--rp) 0 0;padding:10px 14px calc(12px + env(safe-area-inset-bottom));animation:ssup .24s cubic-bezier(.2,.9,.3,1)}
 #sst{font-weight:700;font-size:16px;text-align:center;padding:6px 0 10px}#sst:empty{display:none}
 #ssl{overflow-y:auto;overscroll-behavior:contain}
+#ssc{margin:0 0 6px}#ssc:empty{display:none}
 .ssg{color:var(--mut);font-size:13px;font-weight:600;padding:12px 4px 4px}
 .ssi{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;border-radius:var(--r);background:none;padding:12px 10px;min-height:48px;font-size:16px}
 .ssi.on{background:var(--soft);color:var(--acc);font-weight:700}.ssi.on::after{content:'✓'}
@@ -183,7 +184,7 @@ label.dt{display:flex;align-items:center;justify-content:space-between;margin:6p
 <button class="x" id="lglocal" style="width:100%">로그인 없이 쓰기 (이 기기에만 저장)</button></div></div>
 <div id="ov" hidden><div class="box"><p>친구들에게 보일 이름을 정해 주세요.</p><input id="nm" maxlength="12" placeholder="이름" style="width:100%"><button class="big" id="nmok">저장</button></div></div>
 <div id="toast" hidden></div>
-<div id="ss" hidden><div class="ssb"></div><div class="ssp" role="dialog" aria-modal="true"><div id="sst"></div><div id="ssl"></div></div></div>
+<div id="ss" hidden><div class="ssb"></div><div class="ssp" role="dialog" aria-modal="true"><div id="sst"></div><div id="ssc" class="chips"></div><div id="ssl"></div></div></div>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -342,7 +343,7 @@ let ST,me,viewing,entries=[],members=[],unsub=()=>{},loaded=false,dirty=false,TA
 let rest0=90;try{const r=localStorage.getItem('wk-rest');if(r!==null)rest0=+r}catch(e){}
 let RB={};try{RB=JSON.parse(localStorage.getItem('wk-rest-by'))||{}}catch(e){} // 종목별 휴식 시간 (이 기기에만 저장)
 const restFor=ex=>RB[ex]!==undefined?RB[ex]:rest0;
-const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,rows:{},mvd:{},memo:'',bm:'',wt:'',rt:'',rn:'',ri:[],rnew:false,part:'가슴',xnew:false,xn:'',xp:'',xbw:false,hx:'',ref:{},sw:'',xm:''};
+const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',sc:'',rest:rest0,delId:null,rows:{},mvd:{},memo:'',bm:'',wt:'',rt:'',rn:'',ri:[],rnew:false,part:'가슴',xnew:false,xn:'',xp:'',xbw:false,hx:'',ref:{},sw:'',xm:''};
 // 날짜별로 '추가한 종목' 목록(아직 세트가 없는 종목도 화면에 남도록 이 기기에만 저장). 세트가 저장된 종목은 기록에서 자동으로 다시 나타남
 // shortcut: 세트 없이 추가만 한 종목은 다른 기기에서는 안 보이고, 14일이 지나면 목록에서 지워짐
 let PLAN={};try{PLAN=JSON.parse(localStorage.getItem('wk-plan'))||{}}catch(e){}
@@ -363,8 +364,9 @@ const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0);
 const exList=ex=>entries.filter(e=>e.ex===ex).sort(byDate);
 const lastLift=(ex,date)=>{const l=exList(ex).filter(e=>e.t==='lift'&&e.date<date);return l[l.length-1]};
 const ftR=e=>+e.rounds>0?+e.rounds:0; // For Time 라운드 수(선택). 라운드가 다르면 다른 WOD로 묶음
-const cfKey=e=>e.fmt+'|'+(e.fmt==='ft'?(ftR(e)||''):e.cap)+'|'+e.moves.join(',')+(e.bm?'|'+e.bm:'');
-const cfSfx=e=>e.fmt==='ft'?(ftR(e)?' '+ftR(e)+'라운드':''):' '+e.cap+'분';
+const scOf=e=>typeof e.sc==='string'?e.sc.replace(/\s/g,'').slice(0,40):''; // 횟수 구성(21-15-9 등, 선택). 구성이 다르면 다른 WOD로 묶음
+const cfKey=e=>e.fmt+'|'+(e.fmt==='ft'?(ftR(e)||''):e.cap)+'|'+e.moves.join(',')+(e.bm?'|'+e.bm:'')+(scOf(e)?'|#'+scOf(e):'');
+const cfSfx=e=>(e.fmt==='ft'?(ftR(e)?' '+ftR(e)+'라운드':''):' '+e.cap+'분')+(scOf(e)?' '+scOf(e):'');
 const cfName=e=>e.bm&&BM[e.bm]?BM[e.bm].n+' · '+FMT[e.fmt]+cfSfx(e):FMT[e.fmt]+cfSfx(e)+' · '+e.moves.map(k=>EX[k]||k).join('·');
 const nameOf=id=>(members.find(m=>m.id===id)||{}).name||'친구';
 
@@ -416,7 +418,7 @@ function xAddSheet(){ // 부위별로 묶은 종목 시트(우리 디자인 시�
   const s=document.createElement('select'),have=dayEx();
   s.setAttribute('aria-label','운동 추가');
   s.innerHTML='<option value="__x">+ 내 종목 만들기</option>'+Object.entries(LIFT).map(([p,ks])=>[p,ks.filter(k=>!have.includes(k))]).filter(g=>g[1].length).map(([p,ks])=>`<optgroup label="${p}">${ks.map(k=>`<option value="${k}">${esc(EX[k])}</option>`).join('')}</optgroup>`).join('');
-  s.selectedIndex=-1;
+  s.selectedIndex=-1;s.dataset.tabs=1;
   s.onchange=()=>act(s.value==='__x'?'xnew':'exadd',s.value);
   ssOpen(s);
 }
@@ -498,11 +500,12 @@ function recView(){
     h+='<div class="panel">';
     const mv=CAT.cf.filter(k=>D.moves.includes(k));
     if(mv.length)h+='<p class="hint">동작별 중량·개수 (적고 싶은 것만)</p>'+mv.map(k=>{const m=D.mvd[k]||{};return `<div class="mvr"><span>${esc(EX[k])}</span>`+[['w','kg'],['r','개']].map(([f,u])=>`<input type="number" inputmode="decimal" min="0" step="any" placeholder="${u}" aria-label="${esc(EX[k])} ${f==='w'?'중량(kg)':'개수'}" data-mv="${k}" data-f="${f}" value="${esc(m[f]||'')}">`).join('')+'</div>'}).join('');
+    h+=`<label>횟수 구성 (선택, 예: 21-15-9)<input data-k="sc" maxlength="40" placeholder="21-15-9" autocomplete="off" autocapitalize="none" value="${esc(D.sc)}" style="width:100%"></label>`;
     if(D.fmt==='ft')h+=`<div class="row">${field('tm','분','1')}${field('ts','초','1')}${field('rounds','라운드(선택)','1')}</div>`;
     else if(D.fmt==='amrap')h+=`<div class="row">${D.bm?'':field('lim','제한(분)')}${field('rounds','라운드','1')}${field('reps','추가 횟수','1')}</div>`;
     else h+=`<div class="row">${D.bm?'':field('lim','총 시간(분)','1')}${field('done','완료한 분(비우면 전부)','1')}</div>`;
     if(mv.length){
-      const key=D.fmt+'|'+(D.fmt==='ft'?(num(D.rounds)>0?num(D.rounds):''):num(D.lim))+'|'+mv.join(',')+(D.bm?'|'+D.bm:'');
+      const key=D.fmt+'|'+(D.fmt==='ft'?(num(D.rounds)>0?num(D.rounds):''):num(D.lim))+'|'+mv.join(',')+(D.bm?'|'+D.bm:'')+(scOf({sc:D.sc})?'|#'+scOf({sc:D.sc}):'');
       const same=entries.filter(e=>e.t==='cf'&&cfKey(e)===key).sort(byDate);
       if(same.length){
         const l=same[same.length-1];let b=same[0];same.forEach(e=>{if(better(e.fmt,e.score,b.score))b=e});
@@ -842,7 +845,7 @@ async function save(){
     pr?toast('새 기록! '+EX[D.ex]+' '+pr,4000):toast('저장했어요');
   }else{
     const e=cfBuild();if(typeof e==='string')return toast(e);
-    D.tm=D.ts=D.rounds=D.reps=D.done='';
+    D.tm=D.ts=D.rounds=D.reps=D.done=D.sc='';
     const pr=prCf(e);
     await put(e);pr?toast('새 기록! '+cfName(e)+' '+resText(e),4000):toast('저장했어요');
   }
@@ -851,6 +854,7 @@ function cfBuild(){
   const mv=CAT.cf.filter(k=>D.moves.includes(k));if(!mv.length)return '동작을 하나 이상 고르세요';
   const e={id:D.date+'_cf_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:'cf',date:D.date,fmt:D.fmt,moves:mv,ts:Date.now()};
   if(D.bm&&BM[D.bm])e.bm=D.bm;
+  const sc=scOf({sc:D.sc});if(sc)e.sc=sc;
   const d={};mv.forEach(k=>{const m=D.mvd[k]||{},w=num(m.w),r=num(m.r);if(w>0||r>0)d[k]={w,r}});if(Object.keys(d).length)e.mvd=d; // 동작별 중량·개수(선택). WOD 묶음 키(cfKey)에는 안 넣음
   if(D.fmt==='ft'){const s=num(D.tm)*60+num(D.ts);if(s<=0)return '시간을 입력하세요';e.score=s;if(num(D.rounds)>0)e.rounds=num(D.rounds)}
   else if(D.fmt==='amrap'){const lim=num(D.lim),R=num(D.rounds),P=num(D.reps);if(lim<=0)return '제한 시간을 입력하세요';if(R+P<=0)return '결과를 입력하세요';Object.assign(e,{cap:lim,rounds:R,reps:P,score:R*1000+P})}
@@ -1006,14 +1010,24 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closes
 // 선택창(select)은 기기 기본 팝업 대신 우리 디자인의 아래 시트로 보여줌. 고르면 select 값을 바꾸고 input·change를 보내서 기존 코드가 그대로 동작함
 const SS=$('#ss'),SST={exadd:'종목 추가',ex:'종목',cex:'종목',bm:'벤치마크 WOD'};let ssSel=null;
 const ssClose=()=>{SS.hidden=true;ssSel=null};
-function ssOpen(s){
-  ssSel=s;const L=$('#ssl');L.innerHTML='';$('#sst').textContent=s.getAttribute('aria-label')||SST[s.dataset.a]||'';
+let ssTab=''; // 부위 칩이 있는 시트(data-tabs)에서 마지막으로 본 부위. 같은 부위에서 여러 개 추가할 때 유지
+function ssFill(){
+  const s=ssSel,L=$('#ssl'),C=$('#ssc');L.innerHTML='';C.innerHTML='';
   const add=o=>{if(s.dataset.ph&&o.value==='')return;const b=document.createElement('button');b.className='ssi'+(o.value===s.value?' on':'');b.textContent=o.textContent;b.dataset.v=o.value;L.appendChild(b)};
-  [...s.children].forEach(c=>{if(c.tagName==='OPTGROUP'){const h=document.createElement('div');h.className='ssg';h.textContent=c.label;L.appendChild(h);[...c.children].forEach(add)}else add(c)});
-  SS.hidden=false;const on=L.querySelector('.on');if(on)on.scrollIntoView({block:'center'});
+  const kids=[...s.children],groups=kids.filter(c=>c.tagName==='OPTGROUP');
+  if(s.dataset.tabs&&groups.length){ // 부위 칩으로 고르고, 고른 부위의 종목만 보여줌
+    if(!groups.some(g=>g.label===ssTab))ssTab=groups[0].label;
+    C.innerHTML=groups.map(g=>`<button class="pill${g.label===ssTab?' on':''}" data-t="${esc(g.label)}">${esc(g.label)}</button>`).join('');
+    kids.forEach(c=>{if(c.tagName!=='OPTGROUP')add(c);else if(c.label===ssTab)[...c.children].forEach(add)});
+  }else kids.forEach(c=>{if(c.tagName==='OPTGROUP'){const h=document.createElement('div');h.className='ssg';h.textContent=c.label;L.appendChild(h);[...c.children].forEach(add)}else add(c)});
+}
+function ssOpen(s){
+  ssSel=s;$('#sst').textContent=s.getAttribute('aria-label')||SST[s.dataset.a]||'';
+  ssFill();SS.hidden=false;const on=$('#ssl').querySelector('.on');if(on)on.scrollIntoView({block:'center'});
 }
 SS.addEventListener('click',e=>{
   if(e.target.classList.contains('ssb'))return ssClose();
+  const c=e.target.closest('#ssc .pill');if(c&&ssSel){ssTab=c.dataset.t;ssFill();$('#ssl').scrollTop=0;return}
   const b=e.target.closest('.ssi');if(!b||!ssSel)return;
   const s=ssSel;ssClose();s.value=b.dataset.v;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));
 });
