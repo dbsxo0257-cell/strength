@@ -234,6 +234,18 @@ const BM={
 };
 // 부위 분류 (요약의 부위별 운동량에 쓰임). 바꾸고 싶으면 여기만 고치면 됨
 const PART={thruster:'역도'};Object.entries(LIFT).forEach(([p,ks])=>ks.forEach(k=>PART[k]=p));
+// 내 종목(직접 추가): MINE의 'x_...' 키 {name,part,bw}. 기록에도 이름·부위·맨몸 여부(exn/exp/bw)를 같이 저장해서,
+// 친구가 내 기록을 볼 때나 종목을 지운 뒤에도 이름이 보임(이때는 그래프에서 '예전 종목' 묶음)
+const XK=/^x_[a-z0-9]{1,16}$/,PARTS=Object.keys(LIFT);
+const customs=()=>Object.keys(MINE).filter(k=>XK.test(k)&&MINE[k]&&typeof MINE[k].name==='string'&&PARTS.includes(MINE[k].part)).map(k=>({id:k,...MINE[k]})).sort((a,b)=>(a.ts||0)-(b.ts||0));
+const cx=ex=>XK.test(ex)?{exn:EX[ex],exp:PART[ex],...(BW.has(ex)?{bw:1}:{})}:{};
+function syncCustom(){ // 화면을 그리기 전에 매번: 내 종목 + 기록에 이름이 남은 종목을 목록에 반영
+  PARTS.forEach(p=>{LIFT[p]=LIFT[p].filter(k=>!XK.test(k))});
+  Object.keys(EX).forEach(k=>{if(XK.test(k)){delete EX[k];delete PART[k];BW.delete(k)}});
+  customs().forEach(c=>{EX[c.id]=String(c.name).slice(0,20);PART[c.id]=c.part;LIFT[c.part].push(c.id);if(c.bw)BW.add(c.id)});
+  entries.forEach(e=>{if(e&&e.t==='lift'&&typeof e.ex==='string'&&XK.test(e.ex)&&!EX[e.ex]&&typeof e.exn==='string'){EX[e.ex]=e.exn.slice(0,20);PART[e.ex]=PARTS.includes(e.exp)?e.exp:'기타';if(e.bw)BW.add(e.ex)}});
+  CAT.lift=Object.values(LIFT).flat();
+}
 
 // ---------- 저장소: Supabase(공유) 또는 이 기기(localStorage) ----------
 // 공개용 키라서 코드에 있어도 안전합니다. 접근 제한은 DB의 행 단위 규칙(RLS)이 맡습니다. (supabase/01_install.sql)
@@ -309,7 +321,7 @@ let ST,me,viewing,entries=[],members=[],unsub=()=>{},loaded=false,dirty=false,TA
 let rest0=90;try{const r=localStorage.getItem('wk-rest');if(r!==null)rest0=+r}catch(e){}
 let RB={};try{RB=JSON.parse(localStorage.getItem('wk-rest-by'))||{}}catch(e){} // 종목별 휴식 시간 (이 기기에만 저장)
 const restFor=ex=>RB[ex]!==undefined?RB[ex]:rest0;
-const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,rows:{},memo:'',bm:'',wt:'',rt:'',rn:'',ri:[],rnew:false,part:'가슴'};
+const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,rows:{},memo:'',bm:'',wt:'',rt:'',rn:'',ri:[],rnew:false,part:'가슴',xnew:false,xn:'',xp:'',xbw:false};
 // 날짜별로 '추가한 종목' 목록(아직 세트가 없는 종목도 화면에 남도록 이 기기에만 저장). 세트가 저장된 종목은 기록에서 자동으로 다시 나타남
 // shortcut: 세트 없이 추가만 한 종목은 다른 기기에서는 안 보이고, 14일이 지나면 목록에서 지워짐
 let PLAN={};try{PLAN=JSON.parse(localStorage.getItem('wk-plan'))||{}}catch(e){}
@@ -366,6 +378,22 @@ const sel=(items,cur,a)=>`<select data-a="${a}">`+items.map(([k,n])=>`<option va
 const field=(k,label,step)=>`<label>${label}<input type="number" inputmode="decimal" min="0" step="${step||'any'}" data-k="${k}" value="${esc(D[k])}"></label>`;
 
 // 종목 하나의 블록: '1. 종목 이름' + 그 아래 세트 표. 줄 id는 '종목.s번호'(저장된 줄) / '종목.d번호'(아직 안 한 초안 줄)
+function xPanel(){
+  const l=customs();
+  return `<div class="panel"><label>종목 이름<input data-k="xn" maxlength="20" value="${esc(D.xn)}" style="width:100%"></label>`
+   +pills(PARTS.map(p=>[p,p]),D.xp||D.part,'xp')
+   +`<button class="pill${D.xbw?' on':''}" data-a="xbw">맨몸 종목 (무게 없이 횟수 기준)</button>`
+   +`<button class="big" data-a="xsave">종목 추가</button>`
+   +(l.length?'<h3>내 종목</h3>'+l.map(c=>`<div class="card"><b>${esc(c.name)}</b><span>${esc(c.part)}${c.bw?' · 맨몸':''}</span><button class="x${D.delId===c.id?' ask':''}" data-a="xdel" data-v="${c.id}" aria-label="${esc(c.name)} 삭제">${D.delId===c.id?'삭제?':'✕'}</button></div>`).join('')+'<p class="hint">삭제해도 이미 저장한 기록은 남아요.</p>':'')+'</div>';
+}
+async function xSave(){
+  const name=D.xn.trim().replace(/\s+/g,' '),part=D.xp||D.part,bw=D.xbw;
+  if(!name)return toast('종목 이름을 입력하세요');
+  if(Object.values(EX).some(n=>n.toLowerCase()===name.toLowerCase()))return toast('같은 이름의 종목이 이미 있어요');
+  const id='x_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  planAdd(id);D.part=part;D.xn='';D.xbw=false;D.xnew=false; // 만들자마자 오늘 목록에 추가
+  await putMine(id,{name,part,...(bw?{bw:1}:{}),ts:Date.now()});
+}
 function exBlock(ex,no){
   const t=entries.find(e=>e.id===liftId(D.date,ex)),p=lastLift(ex,D.date),rows=rowsOf(ex),sv=t?t.sets:[],n=sv.length,bw=BW.has(ex);
   const pv=i=>{const x=p&&p.sets[i];return x?(+x[0]>0?x[0]:bw?'맨몸':'0')+'×'+x[1]:'-'};
@@ -388,6 +416,7 @@ function recView(){
   if(D.cat==='lift'){
     h+=routineHtml();
     h+=pills(Object.keys(LIFT).map(k=>[k,k]),D.part,'part')+`<select data-a="exadd" aria-label="종목 추가"><option value="">종목 추가…</option>${(LIFT[D.part]||[]).map(k=>`<option value="${k}">${esc(EX[k])}</option>`).join('')}</select>`;
+    h+=`<button class="x" data-a="xnew">${D.xnew?'닫기':'+ 내 종목 만들기'}</button>`+(D.xnew?xPanel():'');
     const dl=dayEx();
     h+=dl.length?dl.map((ex,i)=>exBlock(ex,i+1)).join('')+'<p class="hint">칸을 채우고 ✓를 누르면 저장돼요. 번호를 누르면 워밍업(W)으로 바뀌어요.</p>':'<p class="hint">위에서 종목을 고르면 여기에 번호와 세트 표가 생겨요.</p>';
   }else if(D.cat==='cardio'){
@@ -476,7 +505,7 @@ async function importData(file){
     const j=JSON.parse(await file.text());
     const ok=(Array.isArray(j.entries)?j.entries:[]).filter(e=>e&&typeof e.id==='string'&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&(
       e.t==='lift'&&Array.isArray(e.sets)||e.t==='cardio'||e.t==='cf'&&Array.isArray(e.moves)&&typeof e.score==='number'||e.t==='memo'&&typeof e.text==='string'||e.t==='session'&&+e.min>0));
-    const mk=Object.entries(j.mine&&typeof j.mine==='object'?j.mine:{}).filter(([k,v])=>v&&(/^w_\d{4}-\d\d-\d\d$/.test(k)&&+v.kg>0||/^r_/.test(k)&&typeof v.name==='string'&&Array.isArray(v.items)));
+    const mk=Object.entries(j.mine&&typeof j.mine==='object'?j.mine:{}).filter(([k,v])=>v&&(/^w_\d{4}-\d\d-\d\d$/.test(k)&&+v.kg>0||/^r_/.test(k)&&typeof v.name==='string'&&Array.isArray(v.items)||XK.test(k)&&typeof v.name==='string'&&PARTS.includes(v.part)));
     if(!ok.length&&!mk.length)return toast('불러올 기록이 없어요');
     for(const e of ok){const i=entries.findIndex(x=>x.id===e.id);if(i<0)entries.push(e);else entries[i]=e}
     for(const [k,v] of mk)MINE[k]=v;
@@ -649,6 +678,7 @@ function friendsView(){
 }
 
 function render(force){
+  syncCustom();
   const a=document.activeElement;
   if(!force&&a&&a.closest&&a.closest('#app')&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){dirty=true;return}
   dirty=false;
@@ -791,7 +821,7 @@ async function rowCheck(id){
   planAdd(ex); // 세트를 저장한 종목은 목록에 확실히 남김(순서 유지)
   if(D.date===todayStr()&&!entries.some(e=>e.id===todayStr()+'_session'))sessStart();
   POPK=ex+'|'+D.date+'|'+(cur?cur.sets.length:0);setTimeout(()=>POPK='',700);
-  await put(cur?{...cur,sets:[...cur.sets,st]}:{id:liftId(D.date,ex),t:'lift',date:D.date,ex,sets:[st],ts:Date.now()});
+  await put(cur?{...cur,sets:[...cur.sets,st]}:{id:liftId(D.date,ex),t:'lift',date:D.date,ex,sets:[st],ts:Date.now(),...cx(ex)});
   D.rest=restFor(ex);startRest();if(pr)toast('새 기록! '+EX[ex]+' '+(bwr?r+'회':w+'kg'),4000);
 }
 async function rowWu(id){
@@ -841,6 +871,11 @@ function act(a,v){
     case 'part':D.part=v;break;
     case 'exadd':if(v){planAdd(v);D.part=PART[v]||D.part}break;
     case 'exdel':exDel(v);return;
+    case 'xnew':D.xnew=!D.xnew;break;
+    case 'xp':D.xp=v;break;
+    case 'xbw':D.xbw=!D.xbw;break;
+    case 'xsave':xSave();return;
+    case 'xdel':delMine(v);return;
     case 'date':if(v){D.date=v;prefill();loadMemo()}break;
     case 'fmt':D.fmt=v;break;
     case 'mv':D.moves=D.moves.includes(v)?D.moves.filter(k=>k!==v):[...D.moves,v];break;
