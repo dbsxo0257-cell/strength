@@ -30,7 +30,7 @@ textarea{resize:none;overflow:hidden;line-height:1.4;display:block}
 input[type=number]{width:100%;min-width:0}
 button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:9px 12px;min-height:44px;cursor:pointer}
 .pills,.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.pill{border-radius:var(--r);padding:6px 12px;min-height:40px}
+.pill{border-radius:var(--r);padding:6px 12px;min-height:44px}
 .pill.on,.big{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:600}
 .big{width:100%;margin:10px 0}
 .row{display:flex;gap:8px;align-items:center;margin:10px 0}
@@ -44,7 +44,7 @@ label{display:block;margin:8px 0}
 .card span{color:var(--mut);font-size:13px;margin-left:auto;text-align:right;word-break:keep-all}
 .setbtn{flex:1;text-align:left;background:none;border:none;padding:8px 0;min-height:44px}
 .sets li .row{flex:1;margin:0}
-.x{min-height:36px;padding:2px 10px;background:none;border:none;color:var(--mut)}
+.x{min-height:44px;padding:2px 10px;background:none;border:none;color:var(--mut)}
 .x.ask{color:var(--warn);font-weight:600}
 h3{font-size:13px;color:var(--mut);margin:26px 0 6px;font-family:var(--serif)}
 svg{width:100%;height:auto;display:block;background:var(--card);border-radius:var(--rp)}
@@ -85,7 +85,9 @@ button.stat:active,.srow .sn:active{transform:scale(.98)}
 label.filebtn{display:inline-flex;align-items:center;margin:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:9px 12px;min-height:44px;cursor:pointer}
 .box{background:var(--bg);border-radius:var(--rp);padding:20px;width:100%;max-width:340px}
 #ss{position:fixed;inset:0;z-index:12}
-.ssb{position:absolute;inset:0;background:#0007}
+.ssb{position:absolute;inset:0;background:#0007;animation:ssfade .2s ease-out}
+@keyframes ssfade{from{opacity:0}}@keyframes ssdn{to{transform:translateY(100%)}}
+#ss.closing .ssp{animation:ssdn .2s cubic-bezier(.4,0,1,1) forwards}#ss.closing .ssb{animation:ssfade .2s ease-in reverse forwards}
 .ssp{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:70dvh;display:flex;flex-direction:column;background:var(--card);border-radius:var(--rp) var(--rp) 0 0;padding:10px 14px calc(12px + env(safe-area-inset-bottom));animation:ssup .24s cubic-bezier(.2,.9,.3,1)}
 #sst{font-weight:700;font-size:16px;text-align:center;padding:6px 0 10px}#sst:empty{display:none}
 #ssl{overflow-y:auto;overscroll-behavior:contain}
@@ -105,8 +107,12 @@ svg.ic{width:22px;height:22px;background:none;fill:none;stroke:currentColor;stro
 #sb .big{display:block;max-width:532px;margin:0 auto}
 .streak{font-family:var(--serif);font-size:56px;line-height:1;font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums;margin-top:6px}
 .streak small{font-size:18px;color:var(--fg);font-weight:700;margin-left:6px}
-.wkwrap{touch-action:pan-y;margin:12px 0}
-.wkhead{justify-content:space-between;margin:0 0 8px}.wkhead b{flex:1;text-align:center}.wkhead button{min-height:40px;padding:6px 14px}
+.wkwrap{touch-action:pan-y;margin:12px -6px;padding:4px 6px;overflow-x:clip}
+.wkdays,.wkhead b{transform:translateX(var(--dx,0px))}
+.wkwrap:not(.drag) .wkdays,.wkwrap:not(.drag) .wkhead b{transition:transform .2s cubic-bezier(.2,.9,.3,1)}
+.wkwrap.in-r .wkdays,.wkwrap.in-r .wkhead b{animation:wkr .26s cubic-bezier(.2,.9,.3,1)}.wkwrap.in-l .wkdays,.wkwrap.in-l .wkhead b{animation:wkl .26s cubic-bezier(.2,.9,.3,1)}
+@keyframes wkr{from{transform:translateX(48px);opacity:0}}@keyframes wkl{from{transform:translateX(-48px);opacity:0}}
+.wkhead{justify-content:space-between;margin:0 0 8px}.wkhead b{flex:1;text-align:center}.wkhead button{min-height:44px;padding:6px 14px}
 .wkdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:16px;font-weight:800}
 .wkdays button{aspect-ratio:1;min-height:0;min-width:0;padding:0;display:grid;place-content:center;gap:1px;border-radius:50%;line-height:1.1;font-weight:800}
 .wkdays small{font-size:11px;font-weight:600;color:var(--mut)}
@@ -117,19 +123,19 @@ svg.ic{width:22px;height:22px;background:none;fill:none;stroke:currentColor;stro
 .kv{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:10px 0;margin-top:8px}
 .kv small{display:block;color:var(--mut);font-size:12px;font-weight:400}
 button.stat{width:100%;text-align:left}
-.shead,.si{display:grid;grid-template-columns:38px 1fr 1fr 1fr 44px;gap:6px;align-items:center}
+.shead,.si{display:grid;grid-template-columns:44px 1fr 1fr 1fr 44px;gap:6px;align-items:center}
 .shead{font-size:12px;color:var(--mut);text-align:center;padding:8px 0 2px}
 .srow{position:relative;overflow:hidden;touch-action:pan-y;margin:6px 0;padding:2px;border-radius:var(--r)}
-.si{transition:transform .2s ease}.srow.sw .si{transform:translateX(-80px)}
+.si{transition:transform .22s cubic-bezier(.2,.9,.3,1)}.srow.sw .si{transform:translateX(-80px)}.srow.drag .si{transition:none}.srow.drag .rm{display:block}
 .srow .rm{display:none;position:absolute;right:0;top:0;bottom:0;width:76px;min-height:0;padding:0;border:0;border-radius:var(--r);background:#c0392b;color:#fff;font-weight:700}.srow.sw .rm{display:block}
-.exh b.xt{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;padding:6px 0}
+.exh b.xt{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;padding:0;min-height:44px;display:inline-flex;align-items:center}
 .mvr{display:grid;grid-template-columns:1fr 84px 84px;gap:6px;align-items:center;margin:6px 0}.mvr span{font-weight:600}
 .xm .row{margin:8px 0 0}.xm .row button{flex:1}.xm p{margin:0}
 .srow.done{background:var(--soft)}
 .srow .pv{font-size:13px;color:var(--mut);text-align:center;white-space:nowrap}
 .srow input{text-align:center;padding:6px 2px;min-width:0}
 .srow.done input{background:none;border-color:transparent}
-.sn{padding:0;min-height:40px;border:0;background:none;font-weight:700}
+.sn{padding:0;min-height:44px;border:0;background:none;font-weight:700}
 .sn.wu{color:var(--warn)}
 .ck{padding:0;min-height:44px;width:44px}
 .ck.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
@@ -137,16 +143,16 @@ button.stat{width:100%;text-align:left}
 .exh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:24px 0 0}
 .exh b{font-size:17px}
 .exh .hb{display:flex;gap:6px}.exh .hb .x.on{color:var(--acc);font-weight:700}
-.hrow{padding:8px 0;border-top:1px solid var(--line)}.hrow:first-child{border-top:0}.hrow .row{margin:0;justify-content:space-between}.hrow button{min-height:40px}.hrow p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.hrow{padding:8px 0;border-top:1px solid var(--line)}.hrow:first-child{border-top:0}.hrow .row{margin:0;justify-content:space-between}.hrow button{min-height:44px}.hrow p{margin:2px 0 0;color:var(--mut);font-size:13px}
 #fin{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:4;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}
 #fin .big{width:auto;margin:0;padding:9px 22px}
 #fin b{font-variant-numeric:tabular-nums;font-size:18px;margin-left:6px}
 #fin[hidden],body.rest #fin{display:none}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--soft);border-radius:var(--r);padding:3px;margin:10px 0}
-.seg .pill{border:0;background:none;border-radius:11px;min-height:38px;padding:4px 2px;font-size:14px;color:var(--mut)}
+.seg .pill{border:0;background:none;border-radius:11px;min-height:44px;padding:4px 2px;font-size:14px;color:var(--mut)}
 .seg .pill.on{background:var(--card);color:var(--acc);font-weight:700;box-shadow:0 1px 2px #0002}
 .seg.lite{background:none;padding:0;gap:6px;grid-auto-columns:auto;justify-content:start}
-.seg.lite .pill{border:1px solid var(--line);background:none;min-height:34px;padding:2px 14px;font-size:13px;border-radius:999px;color:var(--mut)}
+.seg.lite .pill{border:1px solid var(--line);background:none;min-height:44px;padding:2px 14px;font-size:13px;border-radius:999px;color:var(--mut)}
 .seg.lite .pill.on{background:var(--soft);border-color:var(--acc);color:var(--acc);box-shadow:none;font-weight:700}
 .scr{display:flex;gap:6px;overflow-x:auto;margin:10px -14px;padding:0 14px;scrollbar-width:none;position:relative}
 .scr::-webkit-scrollbar{display:none}
@@ -155,15 +161,23 @@ button.stat{width:100%;text-align:left}
 .scr.rt .pill{border-style:dashed}
 .scr.rt .pill:not(.on){background:none}
 .panel{background:var(--card);border-radius:var(--rp);padding:8px 16px 14px;margin:14px 0}
-.panel input,.panel select,.panel textarea{background:var(--bg)}
+.panel input,.panel select,.panel textarea{background-color:var(--bg)}
 .panel .big{margin-bottom:0}
 .row.opt{align-items:center;justify-content:space-between}
-.row.opt select{flex:none;min-height:40px}
+.row.opt select{flex:none;min-height:44px}
 label.dt{display:flex;align-items:center;justify-content:space-between;margin:6px 0;color:var(--mut);font-size:13px}
 .hero{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
 .hero div{background:var(--card);border-radius:var(--rp);padding:16px}
 .hero small,.hero i{display:block;color:var(--mut);font-size:13px;font-style:normal}
 .hero b{display:block;font:900 26px/1.2 var(--serif);color:var(--acc);font-variant-numeric:tabular-nums;margin:2px 0}
+/* 하단 바는 반투명(내용이 아래로 스쳐 지나감). 투명도 줄이기 설정이면 불투명 */
+#bar,#fin,#sb{background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+@media(prefers-reduced-transparency:reduce){#bar,#fin,#sb{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* 큰 글자는 간격을 살짝 좁힘 */
+h1{letter-spacing:-.01em}.streak,.hero b{letter-spacing:-.02em}
+/* 선택칸 기기 기본 화살표 대신 우리 화살표 */
+select{-webkit-appearance:none;appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235b6a5d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px 8px}
+@media(prefers-color-scheme:dark){select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a3b2a4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
 </style>
 </head>
 <body>
@@ -702,11 +716,12 @@ function chartView(){
 }
 
 function homeView(){
+  const an=H.anim;H.anim='';
   const mine=viewing===me,sk=streaks(),c=dayCount(),td=todayStr(),mon=monOf(H.off),end=new Date(mon);end.setDate(end.getDate()+6);
   const kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;
   let h=`<div class="streak" role="status"><span data-cu="streak" data-n="${sk.weeks}">${sk.weeks}</span><small>주 연속</small></div><p class="hint">주 4일 이상 운동한 주 · 이번 주 ${sk.now}/4일</p>`;
   const lab=`${mon.getMonth()+1}월 ${mon.getDate()}일 ~ ${mon.getMonth()===end.getMonth()?'':end.getMonth()+1+'월 '}${end.getDate()}일`;
-  h+=`<div class="wkwrap"><div class="row wkhead"><button data-a="hweek" data-v="-1" aria-label="지난주">◀</button><b>${lab}</b><button data-a="hweek" data-v="1" aria-label="다음주">▶</button></div><div class="wkdays" role="group" aria-label="날짜 고르기">`
+  h+=`<div class="wkwrap${an?' in-'+an:''}"><div class="row wkhead"><button data-a="hweek" data-v="-1" aria-label="지난주">◀</button><b>${lab}</b><button data-a="hweek" data-v="1" aria-label="다음주">▶</button></div><div class="wkdays" role="group" aria-label="날짜 고르기">`
    +[...'월화수목금토일'].map((n,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);const k=fd(d);return `<button class="${c[k]?'on':''}${k===td?' now':''}${k===H.sel?' sel':''}" data-a="hsel" data-v="${k}" aria-label="${md(k)} ${c[k]?'운동함':'기록 없음'}"><small>${n}</small>${d.getDate()}</button>`}).join('')+'</div></div>';
   const s=stats(H.sel,H.sel),has=!!c[H.sel],se=entries.find(e=>e.id===H.sel+'_session'),parts=Object.keys(s.parts),dt=new Date(H.sel+'T12:00');
   if(entries.some(e=>e.date===H.sel&&e.t==='cardio'))parts.push('유산소');
@@ -961,7 +976,7 @@ function act(a,v){
     case 'view':viewing=v;TAB='home';watch();break;
     case 'start':D.date=todayStr();prefill();loadMemo();sessStart();TAB='rec';break;
     case 'hsel':H.sel=v;break;
-    case 'hweek':{const i=(new Date(H.sel+'T12:00').getDay()+6)%7;H.off+=+v;const d=monOf(H.off);d.setDate(d.getDate()+i);H.sel=H.off===0?todayStr():fd(d);break} // 같은 요일로 이동(이번 주로 돌아오면 오늘)
+    case 'hweek':{H.anim=+v>0?'r':'l';const i=(new Date(H.sel+'T12:00').getDay()+6)%7;H.off+=+v;const d=monOf(H.off);d.setDate(d.getDate()+i);H.sel=H.off===0?todayStr():fd(d);break} // 같은 요일로 이동(이번 주로 돌아오면 오늘)
     case 'hgo':D.date=v;D.cat='lift';prefill();loadMemo();if(v===todayStr())sessStart();TAB='rec';break;
     case 'hwsave':hwSave();return;
     case 'gowt':D.cat='weight';prefill();TAB='rec';break;
@@ -994,12 +1009,41 @@ function act(a,v){
   render(true);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,b.dataset.v)});
-let SW=null; // 주간 띠를 좌우로 밀면 지난주/다음주
-document.addEventListener('touchstart',e=>{SW=e.target.closest('.wkwrap')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
-document.addEventListener('touchend',e=>{if(!SW)return;const t=e.changedTouches[0],dx=t.clientX-SW[0],dy=t.clientY-SW[1];SW=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)act('hweek',dx<0?'1':'-1')},{passive:true});
-let SR=null; // 세트 줄을 왼쪽으로 밀면 삭제 버튼이 나옴(오른쪽으로 밀면 닫힘)
-document.addEventListener('touchstart',e=>{const r=e.target.closest&&e.target.closest('.srow');SR=r?[e.touches[0].clientX,e.touches[0].clientY,r.dataset.rid]:null},{passive:true});
-document.addEventListener('touchend',e=>{if(!SR)return;const t=e.changedTouches[0],dx=t.clientX-SR[0],dy=t.clientY-SR[1],id=SR[2];SR=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){D.sw=dx<0?id:'';render(true)}},{passive:true});
+// 손가락 1:1 밀기: 세트 줄(왼쪽으로 밀면 삭제 버튼)과 주간 띠(좌우로 밀면 지난주/다음주). 따라 움직이다 떼면 속도까지 더해 어디로 갈지 정함
+let G=null;const SWMAX=80;
+document.addEventListener('touchstart',e=>{
+  const T=e.target.closest?e.target:null,r=T&&T.closest('.srow'),w=!r&&T&&T.closest('.wkwrap'),t=e.touches[0];
+  G=r||w?{k:r?'r':'w',el:r||w,x:t.clientX,y:t.clientY,px:t.clientX,pt:e.timeStamp,v:0,lock:0,cur:0,base:r&&r.classList.contains('sw')?-SWMAX:0}:null;
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!G)return;const t=e.touches[0],dx=t.clientX-G.x,dy=t.clientY-G.y;
+  if(!G.lock){
+    if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
+    G.lock=Math.abs(dx)>Math.abs(dy)*1.5?1:-1;
+    if(G.lock===1){G.el.classList.add('drag');if(G.k==='r')document.querySelectorAll('.srow.sw').forEach(r=>{if(r!==G.el)r.classList.remove('sw')})}
+  }
+  if(G.lock!==1)return;
+  const dt=e.timeStamp-G.pt;if(dt>0)G.v=(t.clientX-G.px)/dt;G.px=t.clientX;G.pt=e.timeStamp;
+  let x=G.base+dx;
+  if(G.k==='r'){x=Math.max(-SWMAX*1.25,Math.min(0,x));G.el.querySelector('.si').style.transform=`translateX(${x}px)`}
+  else G.el.style.setProperty('--dx',x+'px');
+  G.cur=x;
+},{passive:true});
+const gEnd=(cancel,ts)=>{
+  const g=G;G=null;if(!g||g.lock!==1)return;
+  g.el.classList.remove('drag');
+  const pr=g.cur+(ts-g.pt>80?0:g.v)*140; // 떼는 순간의 속도(멈춘 뒤 떼면 0)로 140ms 더 갔을 때의 위치
+  if(g.k==='r'){
+    const open=!cancel&&pr<-SWMAX/2;
+    g.el.querySelector('.si').style.transform=''; // 인라인 값을 지우면 CSS 전환이 지금 위치에서 이어서 움직임
+    g.el.classList.toggle('sw',open);D.sw=open?g.el.dataset.rid:'';
+  }else if(!cancel&&Math.abs(pr)>60){
+    const dir=pr<0?-1:1;g.el.style.setProperty('--dx',dir*g.el.offsetWidth*.5+'px'); // 밀던 방향으로 빠져나가고 새 주가 반대쪽에서 들어옴
+    setTimeout(()=>act('hweek',dir<0?'1':'-1'),150);
+  }else g.el.style.removeProperty('--dx');
+};
+document.addEventListener('touchend',e=>gEnd(false,e.timeStamp),{passive:true});
+document.addEventListener('touchcancel',e=>gEnd(true,e.timeStamp),{passive:true});
 document.addEventListener('click',e=>{if(D.sw&&!e.target.closest('.rm')&&!e.target.closest('.srow.sw')){D.sw='';document.querySelectorAll('.srow.sw').forEach(r=>r.classList.remove('sw'))}});
 let LP=null; // 종목 이름을 0.5초 꾹 누르면 순서 변경·삭제 메뉴
 const lpStop=()=>{if(LP){clearTimeout(LP.t);LP=null}};
@@ -1009,7 +1053,8 @@ document.addEventListener('pointermove',e=>{if(LP&&Math.hypot(e.clientX-LP.x,e.c
 document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.xt'))e.preventDefault()});
 // 선택창(select)은 기기 기본 팝업 대신 우리 디자인의 아래 시트로 보여줌. 고르면 select 값을 바꾸고 input·change를 보내서 기존 코드가 그대로 동작함
 const SS=$('#ss'),SST={exadd:'종목 추가',ex:'종목',cex:'종목',bm:'벤치마크 WOD'};let ssSel=null;
-const ssClose=()=>{SS.hidden=true;ssSel=null};
+let ssT=0;
+const ssClose=()=>{ssSel=null;if(SS.hidden||SS.classList.contains('closing'))return;SS.classList.add('closing');ssT=setTimeout(()=>{SS.hidden=true;SS.classList.remove('closing')},matchMedia('(prefers-reduced-motion:reduce)').matches?0:200)}; // 올라온 길로 내려가며 닫힘
 let ssTab=''; // 부위 칩이 있는 시트(data-tabs)에서 마지막으로 본 부위. 같은 부위에서 여러 개 추가할 때 유지
 function ssFill(){
   const s=ssSel,L=$('#ssl'),C=$('#ssc');L.innerHTML='';C.innerHTML='';
@@ -1023,7 +1068,7 @@ function ssFill(){
 }
 function ssOpen(s){
   ssSel=s;$('#sst').textContent=s.getAttribute('aria-label')||SST[s.dataset.a]||'';
-  ssFill();SS.hidden=false;const on=$('#ssl').querySelector('.on');if(on)on.scrollIntoView({block:'center'});
+  clearTimeout(ssT);SS.classList.remove('closing');ssFill();SS.hidden=false;const on=$('#ssl').querySelector('.on');if(on)on.scrollIntoView({block:'center'});
 }
 SS.addEventListener('click',e=>{
   if(e.target.classList.contains('ssb'))return ssClose();
