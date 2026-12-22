@@ -24,6 +24,7 @@ h1{font-size:19px;margin:0;font-family:var(--serif)}
 main,#note{max-width:560px;margin:0 auto;padding:0 14px}
 select,input,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 10px;min-height:44px}
 select{max-width:100%}
+textarea{resize:none;overflow:hidden;line-height:1.4;display:block}
 input[type=number]{width:100%;min-width:0}
 button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;min-height:44px;cursor:pointer}
 .pills,.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
@@ -144,19 +145,38 @@ function streaks(){
 }
 
 // 종목 목록은 고정 (사용자 추가 기능 없음)
-const EX={bench:'벤치프레스',squat:'스쿼트',dead:'데드리프트',ohp:'오버헤드프레스',brow:'바벨로우',lat:'랫풀다운',curl:'바벨컬',snatch:'스내치',cj:'클린&저크',thruster:'스러스터',ohs:'오버헤드 스쿼트',
+const EX={bench:'벤치프레스',squat:'백스쿼트',dead:'데드리프트',ohp:'오버헤드 프레스',brow:'바벨 로우',lat:'랫풀다운',curl:'바벨 컬',snatch:'스내치',cj:'클린 앤 저크',thruster:'스러스터',ohs:'오버헤드 스쿼트',
+ dips:'딥스',incbench:'인클라인 벤치프레스',dbbench:'덤벨 벤치프레스',dbinc:'인클라인 덤벨 벤치프레스',smithinc:'스미스머신 인클라인 벤치프레스',chestpress:'체스트 프레스 머신',benchm:'벤치프레스 머신',incm:'인클라인 벤치프레스 머신',cablefly:'스탠딩 케이블 플라이',flym:'체스트 플라이 머신',
+ dbincrow:'덤벨 인클라인 로우',tbar:'티바로우',tbarm:'티바로우 머신',cablerow:'시티드 케이블 로우',seatrow:'시티드 로우 머신',armpd:'암풀다운',lowrow:'로우 로우 머신',midrow:'미드 로우 머신',highrow:'하이 로우 머신',dyrow:'DY 로우 머신',rackpull:'랙풀',
+ dbshp:'덤벨 숄더 프레스',smithohp:'스미스 머신 오버헤드 프레서',shpm:'숄더 프레스 머신',latraise:'사이드 레터럴 레이즈',bentlat:'벤트오버 레터럴 레이즈',cablerf:'케이블 리버스 플라이',uprow:'업라이트 로우',
+ dbcurl:'덤벨 컬',cgbp:'클로즈 그립 벤치프레스',pushdown:'케이블 푸시 다운',
+ frontsq:'프론트 스쿼트',smithsq:'스미스머신 스쿼트',hacksq:'핵스쿼트',bulg:'불가리안 스플릿 스쿼트',goblet:'고블릿 스쿼트',vsq:'브이 스쿼트',legpress:'레그프레스',legext:'레그 익스텐션',legcurl:'레그 컬',hipabd:'힙 어덕션 머신',hipthrust:'힙 쓰러스트',
+ vup:'브이업',hlr:'행잉 레그 레이즈',
  run:'러닝',bike:'사이클',row:'로잉',swim:'수영',
  burpee:'버피',pullup:'풀업',t2b:'토투바',pushup:'푸시업',hspu:'핸드스탠드 푸시업',mu:'머슬업',boxj:'박스점프',du:'더블언더',kbs:'케틀벨 스윙',wb:'월볼'};
-const CAT={lift:['bench','squat','dead','ohp','brow','lat','curl','snatch','cj','thruster','ohs'],cardio:['run','bike','row','swim'],
+const CAT={lift:[],cardio:['run','bike','row','swim'],
  cf:['burpee','pullup','t2b','pushup','hspu','mu','boxj','du','kbs','wb','row','snatch','cj','thruster','ohs']};
 const CATN={lift:'헬스',cardio:'유산소',cf:'크로스핏'};
 Object.assign(EX,{situp:'싯업',airsq:'에어스쿼트',clean:'클린',dip:'링 딥스'});
 CAT.cf.push('situp','airsq','clean','dip','run','dead'); // 벤치마크 WOD에 필요한 동작
+// 헬스 종목: 부위별 (사용자가 정한 목록. 바꾸려면 여기만 고치면 됨). 스러스터·링 딥스는 예전 기록 표시와 크로스핏용으로만 남김
+const LIFT={
+ '가슴':['pushup','dips','bench','incbench','dbbench','dbinc','smithinc','chestpress','benchm','incm','cablefly','flym'],
+ '등':['pullup','brow','dbincrow','tbar','tbarm','cablerow','seatrow','lat','armpd','lowrow','midrow','highrow','dyrow','rackpull'],
+ '어깨':['ohp','dbshp','smithohp','shpm','latraise','bentlat','cablerf','uprow'],
+ '팔':['curl','dbcurl','cgbp','pushdown'],
+ '하체':['squat','frontsq','smithsq','hacksq','bulg','goblet','vsq','dead','legpress','legext','legcurl','hipabd','hipthrust'],
+ '복근':['situp','vup','hlr','t2b'],
+ '역도':['clean','cj','snatch','ohs']
+};
+CAT.lift=Object.values(LIFT).flat();
+const BW=new Set(['pushup','dips','pullup','situp','vup','hlr','t2b']); // 맨몸 종목: 무게 0이면 '맨몸', 기록은 횟수 기준
+const wtxt=(ex,w)=>+w>0?w+'kg':BW.has(ex)?'맨몸':'0kg';
 const FMT={ft:'For Time',amrap:'AMRAP',emom:'EMOM'};
 // 벤치마크 WOD (널리 쓰이는 표준 구성). 무게는 남/여 표준(Rx) 기준이고 체육관마다 다를 수 있음
 const BM={
  fran:{n:'Fran',fmt:'ft',moves:['pullup','thruster'],d:'21-15-9 · 스러스터 43/29kg · 풀업'},
- grace:{n:'Grace',fmt:'ft',moves:['cj'],d:'클린&저크 30개 · 61/43kg'},
+ grace:{n:'Grace',fmt:'ft',moves:['cj'],d:'클린 앤 저크 30개 · 61/43kg'},
  isabel:{n:'Isabel',fmt:'ft',moves:['snatch'],d:'스내치 30개 · 61/43kg'},
  diane:{n:'Diane',fmt:'ft',moves:['dead','hspu'],d:'21-15-9 · 데드리프트 102/70kg · 핸드스탠드 푸시업'},
  elizabeth:{n:'Elizabeth',fmt:'ft',moves:['clean','dip'],d:'21-15-9 · 클린 61/43kg · 링 딥스'},
@@ -167,7 +187,7 @@ const BM={
  chelsea:{n:'Chelsea',fmt:'emom',cap:30,moves:['pullup','pushup','airsq'],d:'매 분 풀업 5, 푸시업 10, 에어스쿼트 15 · 30분'}
 };
 // 부위 분류 (요약의 부위별 운동량에 쓰임). 바꾸고 싶으면 여기만 고치면 됨
-const PART={bench:'가슴',squat:'하체',dead:'등',ohp:'어깨',brow:'등',lat:'등',curl:'팔',snatch:'역도',cj:'역도',thruster:'역도',ohs:'역도'};
+const PART={thruster:'역도'};Object.entries(LIFT).forEach(([p,ks])=>ks.forEach(k=>PART[k]=p));
 
 // ---------- 저장소: Supabase(공유) 또는 이 기기(localStorage) ----------
 // 공개용 키라서 코드에 있어도 안전합니다. 접근 제한은 DB의 행 단위 규칙(RLS)이 맡습니다. (supabase/01_install.sql)
@@ -244,7 +264,7 @@ let ST,me,viewing,entries=[],members=[],unsub=()=>{},loaded=false,dirty=false,TA
 let rest0=90;try{const r=localStorage.getItem('wk-rest');if(r!==null)rest0=+r}catch(e){}
 let RB={};try{RB=JSON.parse(localStorage.getItem('wk-rest-by'))||{}}catch(e){} // 종목별 휴식 시간 (이 기기에만 저장)
 const restFor=ex=>RB[ex]!==undefined?RB[ex]:rest0;
-const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],w:'',r:'',dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,edit:null,ew:'',er:'',ewu:false,wu:false,memo:'',bm:'',wt:'',rt:'',rn:'',ri:[],rnew:false};
+const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],w:'',r:'',dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,edit:null,ew:'',er:'',ewu:false,wu:false,memo:'',bm:'',wt:'',rt:'',rn:'',ri:[],rnew:false,part:'가슴'};
 const C={cat:'lift',ex:'bench',metric:'maxw',wod:'',range:'all'};
 D.rest=restFor(D.ex);
 const C2={y:new Date().getFullYear(),m:new Date().getMonth(),sel:todayStr()}; // 달력
@@ -261,7 +281,7 @@ const nameOf=id=>(members.find(m=>m.id===id)||{}).name||'친구';
 function eName(e){if(e.t==='memo')return '메모';return e.t==='cf'?cfName(e):(EX[e.ex]||e.ex)}
 function resText(e){
   if(e.t==='memo')return String(e.text||'');
-  if(e.t==='lift')return e.sets.map(s=>(s[2]?'웜업 ':'')+s[0]+'×'+s[1]).join(' · ');
+  if(e.t==='lift')return e.sets.map(s=>(s[2]?'웜업 ':'')+(+s[0]>0?s[0]:BW.has(e.ex)?'맨몸':s[0])+'×'+s[1]).join(' · ');
   if(e.t==='cardio'){const p=e.dist>0&&e.min>0?' ('+mmss(e.min*60/e.dist)+'/km)':'';return(e.dist?e.dist+'km ':'')+(e.min?e.min+'분':'')+p}
   if(e.fmt==='ft')return mmss(e.score);
   if(e.fmt==='amrap')return e.rounds+'R + '+e.reps;
@@ -296,16 +316,17 @@ function recView(){
   if(D.cat==='lift'){
     const t=entries.find(e=>e.id===liftId(D.date,D.ex)),p=lastLift(D.ex,D.date);
     h+=routineHtml();
-    h+=sel(CAT.lift.map(k=>[k,EX[k]]),D.ex,'ex');
+    if(!(LIFT[D.part]||[]).includes(D.ex))D.part=PART[D.ex]&&LIFT[PART[D.ex]]?PART[D.ex]:D.part;
+    h+=pills(Object.keys(LIFT).map(k=>[k,k]),D.part,'part')+sel((LIFT[D.part]||[]).map(k=>[k,EX[k]]),D.ex,'ex');
     h+=`<p class="hint">${p?`지난 기록 (${md(p.date)}): ${esc(resText(p))}`:'아직 기록이 없어요'}</p>`;
     let wi=0;
     h+='<ol class="sets">'+(t?t.sets:[]).map((s,i)=>{
       const lab=s[2]?'워밍업':(++wi)+'세트';
       return D.edit===i
         ?`<li><div class="row"><input type="number" inputmode="decimal" min="0" step="any" data-k="ew" value="${esc(D.ew)}" aria-label="무게(kg)"> × <input type="number" inputmode="numeric" min="0" step="1" data-k="er" value="${esc(D.er)}" aria-label="횟수"></div><label class="chk"><input type="checkbox" data-k="ewu"${D.ewu?' checked':''}>웜업</label><button class="x ask" data-a="saveedit">저장</button><button class="x" data-a="canceledit">취소</button></li>`
-        :`<li><button class="setbtn" data-a="editset" data-v="${i}" aria-label="${lab} 수정">${lab} &nbsp;${s[0]}kg × ${s[1]}회</button><button class="x" data-a="delset" data-v="${i}" aria-label="${lab} 삭제">✕</button></li>`;
+        :`<li><button class="setbtn" data-a="editset" data-v="${i}" aria-label="${lab} 수정">${lab} &nbsp;${wtxt(D.ex,s[0])} × ${s[1]}회</button><button class="x" data-a="delset" data-v="${i}" aria-label="${lab} 삭제">✕</button></li>`;
     }).join('')+'</ol>';
-    h+=`<div class="row"><label>무게(kg)<input type="number" inputmode="decimal" min="0" step="any" data-k="w" value="${esc(D.w)}"></label><label>횟수<input type="number" inputmode="numeric" min="0" step="1" data-k="r" value="${esc(D.r)}"></label></div>`;
+    h+=`<div class="row"><label>${BW.has(D.ex)?'추가 무게(kg) · 맨몸은 0':'무게(kg)'}<input type="number" inputmode="decimal" min="0" step="any" data-k="w" value="${esc(D.w)}"></label><label>횟수<input type="number" inputmode="numeric" min="0" step="1" data-k="r" value="${esc(D.r)}"></label></div>`;
     h+=`<label class="chk"><input type="checkbox" data-k="wu"${D.wu?' checked':''}>워밍업 세트 (볼륨·최고 기록에서 제외)</label>`;
     h+='<button class="big" data-a="save">세트 저장 · 휴식 시작</button>';
     h+=`<label>휴식 시간 (이 종목) <select data-k="rest">${[[0,'안 함'],[60,'1분'],[90,'1분 30초'],[120,'2분'],[180,'3분']].map(([s,n])=>`<option value="${s}"${+D.rest===s?' selected':''}>${n}</option>`).join('')}</select></label>`;
@@ -345,9 +366,9 @@ function recView(){
 function routineHtml(){
   const rs=routines(),cur=rs.find(r=>r.id===D.rt);
   let h='<h3>내 루틴</h3>';
-  h+=rs.length?rs.map(r=>`<div class="card"><button class="setbtn" data-a="rstart" data-v="${esc(r.id)}">${esc(r.name)} · ${r.items.filter(k=>EX[k]).length}종목</button><button class="x${D.delId===r.id?' ask':''}" data-a="rdel" data-v="${esc(r.id)}" aria-label="루틴 삭제">${D.delId===r.id?'삭제?':'✕'}</button></div>`).join(''):'<p class="hint">저장한 루틴이 없어요</p>';
-  if(cur)h+='<div class="chips">'+cur.items.filter(k=>EX[k]).map(k=>`<button class="pill${D.ex===k?' on':''}" data-a="ex" data-v="${k}">${entries.some(e=>e.id===liftId(D.date,k))?'✓ ':''}${esc(EX[k])}</button>`).join('')+'</div>';
-  if(D.rnew)h+=`<label>루틴 이름<input data-k="rn" maxlength="12" value="${esc(D.rn)}" style="width:100%"></label><p class="hint">종목을 순서대로 누르세요</p><div class="chips">${CAT.lift.map(k=>`<button class="pill${D.ri.includes(k)?' on':''}" data-a="ri" data-v="${k}">${D.ri.includes(k)?D.ri.indexOf(k)+1+' ':''}${EX[k]}</button>`).join('')}</div><div class="row"><button class="big" data-a="rsave" style="margin:0">루틴 저장</button><button data-a="rnew">취소</button></div>`;
+  h+=rs.length?rs.map(r=>`<div class="card"><button class="setbtn" data-a="rstart" data-v="${esc(r.id)}">${esc(r.name)} · ${r.items.filter(k=>CAT.lift.includes(k)).length}종목</button><button class="x${D.delId===r.id?' ask':''}" data-a="rdel" data-v="${esc(r.id)}" aria-label="루틴 삭제">${D.delId===r.id?'삭제?':'✕'}</button></div>`).join(''):'<p class="hint">저장한 루틴이 없어요</p>';
+  if(cur)h+='<div class="chips">'+cur.items.filter(k=>CAT.lift.includes(k)).map(k=>`<button class="pill${D.ex===k?' on':''}" data-a="ex" data-v="${k}">${entries.some(e=>e.id===liftId(D.date,k))?'✓ ':''}${esc(EX[k])}</button>`).join('')+'</div>';
+  if(D.rnew)h+=`<label>루틴 이름<input data-k="rn" maxlength="12" value="${esc(D.rn)}" style="width:100%"></label><p class="hint">종목을 순서대로 누르세요</p>${Object.entries(LIFT).map(([pn,ks])=>`<h3>${pn}</h3><div class="chips">${ks.map(k=>`<button class="pill${D.ri.includes(k)?' on':''}" data-a="ri" data-v="${k}">${D.ri.includes(k)?D.ri.indexOf(k)+1+' ':''}${EX[k]}</button>`).join('')}</div>`).join('')}<div class="row"><button class="big" data-a="rsave" style="margin:0">루틴 저장</button><button data-a="rnew">취소</button></div>`;
   else h+='<div><button data-a="rnew">+ 새 루틴 만들기</button></div>';
   return h;
 }
@@ -435,14 +456,14 @@ function sumView(){
    +stat('유산소',(+s.km.toFixed(1))+'km · '+Math.round(s.min)+'분',dl(s.km,p.km,'km'))+stat('크로스핏',s.wod+'회',dl(s.wod,p.wod,'회'))+partsHtml(s);
 }
 
-const MET={maxw:{n:'최고 무게',f:v=>(+v.toFixed(1))+'kg'},vol:{n:'볼륨',f:v=>Math.round(v)+''},dist:{n:'거리',f:v=>(+v.toFixed(2))+'km'},pace:{n:'페이스',f:v=>mmss(v)+'/km',low:1}};
+const MET={maxw:{n:'최고 무게',f:v=>(+v.toFixed(1))+'kg'},maxr:{n:'최고 횟수',f:v=>v+'회'},tr:{n:'총 횟수',f:v=>v+'회'},vol:{n:'볼륨',f:v=>Math.round(v)+''},dist:{n:'거리',f:v=>(+v.toFixed(2))+'km'},pace:{n:'페이스',f:v=>mmss(v)+'/km',low:1}};
 const CFMET={ft:{f:mmss,low:1},amrap:{f:v=>Math.floor(v/1000)+'R+'+(v%1000)},emom:{f:v=>v+'분'}};
 
 function series(){
   const g={};
   if(C.cat==='lift'){
-    entries.filter(e=>e.t==='lift'&&e.ex===C.ex&&Array.isArray(e.sets)).forEach(e=>e.sets.forEach(([w,r,wu])=>{if(wu)return;const d=g[e.date]=g[e.date]||{mw:0,vol:0};d.mw=Math.max(d.mw,+w||0);d.vol+=(+w||0)*(+r||0)}));
-    return Object.keys(g).sort().map(d=>({d,v:C.metric==='vol'?g[d].vol:g[d].mw}));
+    entries.filter(e=>e.t==='lift'&&e.ex===C.ex&&Array.isArray(e.sets)).forEach(e=>e.sets.forEach(([w,r,wu])=>{if(wu)return;const d=g[e.date]=g[e.date]||{mw:0,vol:0,mr:0,tr:0};d.mw=Math.max(d.mw,+w||0);d.vol+=(+w||0)*(+r||0);d.mr=Math.max(d.mr,+r||0);d.tr+=+r||0}));
+    return Object.keys(g).sort().map(d=>({d,v:{vol:g[d].vol,maxr:g[d].mr,tr:g[d].tr}[C.metric]??g[d].mw}));
   }
   if(C.cat==='cardio'){
     entries.filter(e=>e.t==='cardio'&&e.ex===C.ex).forEach(e=>{const d=g[e.date]=g[e.date]||{dist:0,min:0};d.dist+=+e.dist||0;d.min+=+e.min||0});
@@ -477,8 +498,12 @@ function chartView(){
     h+=sel(keys.map(k=>[k,nm(k)]),C.wod,'cwod');
     m={...CFMET[C.wod.split('|')[0]],n:'결과'};
   }else{
-    h+=sel(CAT[C.cat].map(k=>[k,EX[k]]),C.ex,'cex');
-    const ms=C.cat==='lift'?['maxw','vol']:['dist','pace'];
+    if(C.cat==='lift'){
+      const old=[...new Set(entries.filter(e=>e.t==='lift'&&EX[e.ex]&&!CAT.lift.includes(e.ex)).map(e=>e.ex))];
+      if(!CAT.lift.includes(C.ex)&&!old.includes(C.ex))C.ex='bench';
+      h+='<select data-a="cex">'+Object.entries(LIFT).map(([pn,ks])=>`<optgroup label="${pn}">${ks.map(k=>`<option value="${k}"${k===C.ex?' selected':''}>${esc(EX[k])}</option>`).join('')}</optgroup>`).join('')+(old.length?`<optgroup label="예전 종목">${old.map(k=>`<option value="${k}"${k===C.ex?' selected':''}>${esc(EX[k])}</option>`).join('')}</optgroup>`:'')+'</select>';
+    }else h+=sel(CAT[C.cat].map(k=>[k,EX[k]]),C.ex,'cex');
+    const ms=C.cat==='lift'?(BW.has(C.ex)?['maxr','tr','maxw']:['maxw','vol']):['dist','pace'];
     if(!ms.includes(C.metric))C.metric=ms[0];
     h+=pills(ms.map(k=>[k,MET[k].n]),C.metric,'cm');
     m=MET[C.metric];
@@ -542,8 +567,11 @@ function render(force){
   $('#bar').innerHTML=tabs.map(([k,n])=>`<button data-a="tab" data-v="${k}"${k===TAB?' aria-current="page"':''}>${ic(k)}${n}</button>`).join('');
   let body;try{body=TAB==='home'?homeView():TAB==='rec'?recView():TAB==='stats'?statsView():friendsView()}catch(e){body='<p class="hint">표시할 수 없는 기록이 있어요</p>'}
   $('#app').innerHTML=(mine?'':`<div class="row"><p class="hint" style="flex:1;margin:0">${esc(nameOf(viewing))} 님의 기록 (보기 전용)</p><button data-a="view" data-v="${esc(me)}">내 기록으로</button></div>`)+body;
+  document.querySelectorAll('textarea').forEach(grow);
   const sb=$('#sb');sb.hidden=!(TAB==='home'&&mine);if(!sb.innerHTML)sb.innerHTML='<button class="big" data-a="start">오늘 운동 시작</button>';
 }
+// 메모칸: 처음 2줄, 글이 길어지면 아래로 늘어남 (직접 크기 조절은 막음)
+function grow(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(dirty&&!(a&&a.closest&&a.closest('#app')&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))render()},60));
 
 function toast(t,ms){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms||2200)}
@@ -575,13 +603,17 @@ async function saveRoutine(){
 }
 function startRoutine(id){
   const r=routines().find(x=>x.id===id);if(!r)return;
-  D.rt=id;D.cat='lift';D.ex=r.items.find(k=>EX[k])||D.ex;D.rest=restFor(D.ex);D.wu=false;prefill();
+  D.rt=id;D.cat='lift';D.ex=r.items.find(k=>CAT.lift.includes(k))||D.ex;D.part=PART[D.ex]||D.part;D.rest=restFor(D.ex);D.wu=false;prefill();
 }
 async function logout(){try{await sb.auth.signOut()}catch(e){}location.reload()}
 // 새 기록 판단: 같은 종목에 이전 기록이 있을 때만 (첫 기록은 알리지 않음)
 function prLift(ex,w){
   let mx=0;entries.forEach(e=>{if(e.t==='lift'&&e.ex===ex&&Array.isArray(e.sets))e.sets.forEach(x=>{if(!x[2])mx=Math.max(mx,+x[0]||0)})});
   return mx>0&&w>mx;
+}
+function prReps(ex,r){
+  let mx=0;entries.forEach(e=>{if(e.t==='lift'&&e.ex===ex&&Array.isArray(e.sets))e.sets.forEach(x=>{if(!x[2]&&!(+x[0]>0))mx=Math.max(mx,+x[1]||0)})});
+  return mx>0&&r>mx;
 }
 function prCardio(ex,dist,min){
   const l=entries.filter(e=>e.t==='cardio'&&e.ex===ex),m=[];
@@ -605,9 +637,9 @@ async function save(){
   if(D.cat==='lift'){
     const w=num(D.w),r=num(D.r);if(r<=0)return toast('횟수를 입력하세요');
     const id=liftId(D.date,D.ex),cur=entries.find(e=>e.id===id);
-    const pr=!D.wu&&prLift(D.ex,w),st=D.wu?[w,r,1]:[w,r];
+    const bwr=BW.has(D.ex)&&!(w>0),pr=!D.wu&&(bwr?prReps(D.ex,r):prLift(D.ex,w)),st=D.wu?[w,r,1]:[w,r];
     await put(cur?{...cur,sets:[...cur.sets,st]}:{id,t:'lift',date:D.date,ex:D.ex,sets:[st],ts:Date.now()});
-    startRest();if(pr)toast('새 기록! '+EX[D.ex]+' '+w+'kg',4000);
+    startRest();if(pr)toast('새 기록! '+EX[D.ex]+' '+(bwr?r+'회':w+'kg'),4000);
   }else if(D.cat==='cardio'){
     const dist=num(D.dist),min=num(D.min);if(dist<=0&&min<=0)return toast('거리나 시간을 입력하세요');
     const pr=prCardio(D.ex,dist,min);
@@ -650,8 +682,9 @@ function act(a,v){
   if(!/edit/.test(a))D.edit=null;
   switch(a){
     case 'tab':TAB=v;break;
-    case 'cat':D.cat=v;if(v==='lift'||v==='cardio')D.ex=CAT[v][0];D.rest=restFor(D.ex);D.wu=false;prefill();break;
-    case 'ex':D.ex=v;D.rest=restFor(v);D.wu=false;prefill();break;
+    case 'cat':if(D.cat==='lift')D.lx=D.ex;D.cat=v;if(v==='lift'&&CAT.lift.includes(D.lx))D.ex=D.lx;if((v==='lift'||v==='cardio')&&!CAT[v].includes(D.ex))D.ex=v==='lift'?LIFT[D.part][0]:CAT[v][0];D.rest=restFor(D.ex);D.wu=false;prefill();break;
+    case 'ex':D.ex=v;D.part=PART[v]||D.part;D.rest=restFor(v);D.wu=false;prefill();break;
+    case 'part':D.part=v;D.ex=LIFT[v][0];D.rest=restFor(D.ex);D.wu=false;prefill();break;
     case 'date':if(v){D.date=v;D.wu=false;prefill();loadMemo()}break;
     case 'fmt':D.fmt=v;break;
     case 'mv':D.moves=D.moves.includes(v)?D.moves.filter(k=>k!==v):[...D.moves,v];break;
@@ -685,8 +718,8 @@ function act(a,v){
     case 'editset':editSet(+v);break;
     case 'saveedit':saveEdit();return;
     case 'canceledit':D.edit=null;break;
-    case 'ccat':C.cat=v;C.ex=CAT[v][0];C.metric=v==='lift'?'maxw':'dist';break;
-    case 'cex':C.ex=v;break;
+    case 'ccat':C.cat=v;C.ex=v==='lift'?'bench':CAT[v][0];C.metric=v==='lift'?'maxw':'dist';break;
+    case 'cex':C.ex=v;if(C.cat==='lift')C.metric=BW.has(v)?'maxr':'maxw';break;
     case 'cm':C.metric=v;break;
     case 'cwod':C.wod=v;break;
     case 'crange':C.range=v;break;
@@ -698,6 +731,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]')
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='imp'){if(t.files[0])importData(t.files[0]);t.value='';return}if(t.dataset&&t.dataset.a&&/SELECT|INPUT/.test(t.tagName))act(t.dataset.a,t.value)});
 document.addEventListener('input',e=>{
   const t=e.target,k=t.dataset&&t.dataset.k;if(!k)return;
+  if(t.tagName==='TEXTAREA')grow(t);
   D[k]=t.type==='checkbox'?t.checked:t.value;
   if(k==='rest'){D.rest=+t.value;RB[D.ex]=D.rest;try{localStorage.setItem('wk-rest-by',JSON.stringify(RB))}catch(x){}}
 });
