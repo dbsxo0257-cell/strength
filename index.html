@@ -122,6 +122,7 @@ button.stat{width:100%;text-align:left}
 .si{transition:transform .2s ease}.srow.sw .si{transform:translateX(-80px)}
 .srow .rm{display:none;position:absolute;right:0;top:0;bottom:0;width:76px;min-height:0;padding:0;border:0;border-radius:var(--r);background:#c0392b;color:#fff;font-weight:700}.srow.sw .rm{display:block}
 .exh b.xt{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;padding:6px 0}
+.mvr{display:grid;grid-template-columns:1fr 84px 84px;gap:6px;align-items:center;margin:6px 0}.mvr span{font-weight:600}
 .xm .row{margin:8px 0 0}.xm .row button{flex:1}.xm p{margin:0}
 .srow.done{background:var(--soft)}
 .srow .pv{font-size:13px;color:var(--mut);text-align:center;white-space:nowrap}
@@ -341,7 +342,7 @@ let ST,me,viewing,entries=[],members=[],unsub=()=>{},loaded=false,dirty=false,TA
 let rest0=90;try{const r=localStorage.getItem('wk-rest');if(r!==null)rest0=+r}catch(e){}
 let RB={};try{RB=JSON.parse(localStorage.getItem('wk-rest-by'))||{}}catch(e){} // 종목별 휴식 시간 (이 기기에만 저장)
 const restFor=ex=>RB[ex]!==undefined?RB[ex]:rest0;
-const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,rows:{},memo:'',bm:'',wt:'',rt:'',rn:'',ri:[],rnew:false,part:'가슴',xnew:false,xn:'',xp:'',xbw:false,hx:'',ref:{},sw:'',xm:''};
+const D={date:todayStr(),cat:'lift',ex:'bench',fmt:'ft',moves:[],dist:'',min:'',tm:'',ts:'',lim:'',rounds:'',reps:'',done:'',rest:rest0,delId:null,rows:{},mvd:{},memo:'',bm:'',wt:'',rt:'',rn:'',ri:[],rnew:false,part:'가슴',xnew:false,xn:'',xp:'',xbw:false,hx:'',ref:{},sw:'',xm:''};
 // 날짜별로 '추가한 종목' 목록(아직 세트가 없는 종목도 화면에 남도록 이 기기에만 저장). 세트가 저장된 종목은 기록에서 자동으로 다시 나타남
 // shortcut: 세트 없이 추가만 한 종목은 다른 기기에서는 안 보이고, 14일이 지나면 목록에서 지워짐
 let PLAN={};try{PLAN=JSON.parse(localStorage.getItem('wk-plan'))||{}}catch(e){}
@@ -365,7 +366,11 @@ const cfKey=e=>e.fmt+'|'+(e.fmt==='ft'?'':e.cap)+'|'+e.moves.join(',')+(e.bm?'|'
 const cfName=e=>e.bm&&BM[e.bm]?BM[e.bm].n+' · '+FMT[e.fmt]+(e.fmt==='ft'?'':' '+e.cap+'분'):FMT[e.fmt]+(e.fmt==='ft'?'':' '+e.cap+'분')+' · '+e.moves.map(k=>EX[k]||k).join('·');
 const nameOf=id=>(members.find(m=>m.id===id)||{}).name||'친구';
 
-function eName(e){if(e.t==='memo')return '메모';if(e.t==='session')return '운동 시간';return e.t==='cf'?cfName(e):(EX[e.ex]||e.ex)}
+function mvText(e){ // 크로스핏 동작별 중량·개수. 친구 기록일 수 있어 숫자만 믿음
+  const d=e.mvd&&typeof e.mvd==='object'?e.mvd:{};
+  return (e.moves||[]).map(k=>{const m=d[k]&&typeof d[k]==='object'?d[k]:{},w=+m.w>0?+m.w:0,r=+m.r>0?+m.r:0;return w||r?(EX[k]||k)+' '+(w?w+'kg':'')+(w&&r?'×':'')+(r?r+'개':''):''}).filter(Boolean).join(' · ');
+}
+function eName(e){if(e.t==='memo')return '메모';if(e.t==='session')return '운동 시간';return e.t==='cf'?cfName(e)+(mvText(e)?' ('+mvText(e)+')':''):(EX[e.ex]||e.ex)}
 function resText(e){
   if(e.t==='memo')return String(e.text||'');
   if(e.t==='session')return durTxt(+e.min||0);
@@ -489,10 +494,11 @@ function recView(){
       h+='<p class="hint">동작 고르기</p><div class="chips">'+CAT.cf.map(k=>`<button class="pill${D.moves.includes(k)?' on':''}" data-a="mv" data-v="${k}">${EX[k]}</button>`).join('')+'</div>';
     }
     h+='<div class="panel">';
+    const mv=CAT.cf.filter(k=>D.moves.includes(k));
+    if(mv.length)h+='<p class="hint">동작별 중량·개수 (적고 싶은 것만)</p>'+mv.map(k=>{const m=D.mvd[k]||{};return `<div class="mvr"><span>${esc(EX[k])}</span>`+[['w','kg'],['r','개']].map(([f,u])=>`<input type="number" inputmode="decimal" min="0" step="any" placeholder="${u}" aria-label="${esc(EX[k])} ${f==='w'?'중량(kg)':'개수'}" data-mv="${k}" data-f="${f}" value="${esc(m[f]||'')}">`).join('')+'</div>'}).join('');
     if(D.fmt==='ft')h+=`<div class="row">${field('tm','분','1')}${field('ts','초','1')}</div>`;
     else if(D.fmt==='amrap')h+=`<div class="row">${D.bm?'':field('lim','제한(분)')}${field('rounds','라운드','1')}${field('reps','추가 횟수','1')}</div>`;
     else h+=`<div class="row">${D.bm?'':field('lim','총 시간(분)','1')}${field('done','완료한 분(비우면 전부)','1')}</div>`;
-    const mv=CAT.cf.filter(k=>D.moves.includes(k));
     if(mv.length){
       const key=D.fmt+'|'+(D.fmt==='ft'?'':num(D.lim))+'|'+mv.join(',')+(D.bm?'|'+D.bm:'');
       const same=entries.filter(e=>e.t==='cf'&&cfKey(e)===key).sort(byDate);
@@ -843,6 +849,7 @@ function cfBuild(){
   const mv=CAT.cf.filter(k=>D.moves.includes(k));if(!mv.length)return '동작을 하나 이상 고르세요';
   const e={id:D.date+'_cf_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:'cf',date:D.date,fmt:D.fmt,moves:mv,ts:Date.now()};
   if(D.bm&&BM[D.bm])e.bm=D.bm;
+  const d={};mv.forEach(k=>{const m=D.mvd[k]||{},w=num(m.w),r=num(m.r);if(w>0||r>0)d[k]={w,r}});if(Object.keys(d).length)e.mvd=d; // 동작별 중량·개수(선택). WOD 묶음 키(cfKey)에는 안 넣음
   if(D.fmt==='ft'){const s=num(D.tm)*60+num(D.ts);if(s<=0)return '시간을 입력하세요';e.score=s}
   else if(D.fmt==='amrap'){const lim=num(D.lim),R=num(D.rounds),P=num(D.reps);if(lim<=0)return '제한 시간을 입력하세요';if(R+P<=0)return '결과를 입력하세요';Object.assign(e,{cap:lim,rounds:R,reps:P,score:R*1000+P})}
   else{const lim=num(D.lim);if(lim<=0)return '총 시간을 입력하세요';const d=num(D.done);e.cap=lim;e.score=d?Math.min(d,lim):lim}
@@ -1019,6 +1026,7 @@ document.addEventListener('input',e=>{
   const t=e.target;
   if(t.dataset&&t.dataset.row){const q=rid(t.dataset.row);if(q.kind==='d'){const x=rowsOf(q.ex)[q.i];if(x)x[t.dataset.f]=t.value}return}
   if(t.dataset&&t.dataset.rest){RB[t.dataset.rest]=+t.value;try{localStorage.setItem('wk-rest-by',JSON.stringify(RB))}catch(x){}return}
+  if(t.dataset&&t.dataset.mv){(D.mvd[t.dataset.mv]=D.mvd[t.dataset.mv]||{})[t.dataset.f]=t.value;return}
   const k=t.dataset&&t.dataset.k;if(!k)return;
   if(t.tagName==='TEXTAREA')grow(t);
   D[k]=t.type==='checkbox'?t.checked:t.value;
