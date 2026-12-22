@@ -10,15 +10,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="운동기록">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
-:root{--bg:#f4efe2;--fg:#1e2b21;--mut:#5b6a5d;--card:#fffdf7;--soft:#e3ecd9;--acc:#2a7348;--accfg:#fff;--line:#ddd6c3;--warn:#a34a07;--h1:#cfe3c6;--h2:#9bc79a;--h3:#5ea46f;--h4:#2a7348;--serif:'Noto Serif KR','Nanum Myeongjo',Batang,serif;--r:10px;--rp:14px}
+:root{--bg:#f4efe2;--fg:#1e2b21;--mut:#5b6a5d;--card:#fffdf7;--soft:#e3ecd9;--acc:#2a7348;--accfg:#fff;--line:#ddd6c3;--warn:#a34a07;--h1:#cfe3c6;--h2:#9bc79a;--h3:#5ea46f;--h4:#2a7348;--sans:'Pretendard Variable',Pretendard,system-ui,-apple-system,"Malgun Gothic",sans-serif;--serif:var(--sans);--r:14px;--rp:20px}
 @media(prefers-color-scheme:dark){:root{--bg:#131a14;--fg:#e8efe6;--mut:#a3b2a4;--card:#1c261e;--soft:#28352b;--acc:#7fc796;--accfg:#0c1a11;--line:#2d3a2f;--warn:#fbbf24;--h1:#28402d;--h2:#3d6a48;--h3:#5fa06f;--h4:#8fd3a2}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Malgun Gothic",sans-serif;padding-bottom:150px}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 var(--sans);padding-bottom:150px}
 header{flex-wrap:wrap;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:16px 14px 0}
 h1{font-size:22px;margin:0;font-family:var(--serif)}
 main,#note{max-width:560px;margin:0 auto;padding:0 14px}
@@ -37,14 +36,14 @@ button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(
 .warn{color:var(--warn)}
 label{display:block;margin:8px 0}
 .sets{padding-left:0;list-style:none;margin:8px 0}
-.sets li,.card,.stat{display:flex;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px 2px;margin:0}
+.sets li,.card,.stat{display:flex;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 2px;margin:0}
 .card b{word-break:keep-all;max-width:50%}
 .card span{color:var(--mut);font-size:13px;margin-left:auto;text-align:right;word-break:keep-all}
 .setbtn{flex:1;text-align:left;background:none;border:none;padding:8px 0;min-height:44px}
 .sets li .row{flex:1;margin:0}
 .x{min-height:36px;padding:2px 10px;background:none;border:none;color:var(--mut)}
 .x.ask{color:var(--warn);font-weight:600}
-h3{font-size:13px;color:var(--mut);margin:22px 0 4px;font-family:var(--serif)}
+h3{font-size:13px;color:var(--mut);margin:26px 0 6px;font-family:var(--serif)}
 svg{width:100%;height:auto;display:block;background:var(--card);border-radius:var(--rp)}
 svg text{fill:var(--mut);font-size:10px}
 svg .ln{stroke:var(--acc);fill:none;stroke-width:2}
@@ -68,14 +67,22 @@ svg .pr{fill:none;stroke:var(--warn);stroke-width:2}
 label.chk{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:14px}
 .sets li label.chk{margin:0;white-space:nowrap}
 input[type=checkbox]{min-height:0;width:20px;height:20px;padding:0}
+button{transition:transform .12s ease,background-color .15s}
+button:active:not(:disabled){transform:scale(.96)}
+button.stat:active,.srow .sn:active{transform:scale(.98)}
+.ck.pop{animation:pop .32s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{transform:scale(.55)}to{transform:scale(1)}}
+@keyframes snack{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #tm{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:6;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--acc);color:var(--accfg);padding:12px}
 #tm[hidden],#ov[hidden],#lg[hidden],#note[hidden],#toast[hidden],#sb[hidden],body.rest #sb{display:none}
 #tmt{font-size:26px;font-weight:700;min-width:96px;text-align:center;font-variant-numeric:tabular-nums}
 #tm button{background:transparent;color:var(--accfg);border-color:var(--accfg)}
 #ov,#lg{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
 label.filebtn{display:inline-flex;align-items:center;margin:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:9px 12px;min-height:44px;cursor:pointer}
-.box{background:var(--bg);border-radius:12px;padding:18px;width:100%;max-width:340px}
-#toast{position:fixed;z-index:9;left:50%;bottom:140px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px}
+.box{background:var(--bg);border-radius:var(--rp);padding:20px;width:100%;max-width:340px}
+#toast{position:fixed;z-index:9;left:14px;right:14px;max-width:532px;margin:0 auto;bottom:140px;background:var(--fg);color:var(--bg);padding:13px 18px;border-radius:var(--r);font-size:14px;font-weight:600;animation:snack .26s cubic-bezier(.2,.9,.3,1)}
+#toast.out{opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 #bar button{flex:1;min-height:58px;border:0;border-radius:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mut)}
 #bar button[aria-current=page]{color:var(--acc);font-weight:700}
@@ -83,12 +90,12 @@ svg.ic{width:22px;height:22px;background:none;fill:none;stroke:currentColor;stro
 #sb{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));padding:10px 14px;background:var(--card);border-top:1px solid var(--line);z-index:4}
 #sb .big{display:block;max-width:532px;margin:0 auto}
 .streak{font-family:var(--serif);font-size:56px;line-height:1;font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums;margin-top:6px}
-.streak small{font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;font-size:18px;color:var(--fg);font-weight:700;margin-left:6px}
+.streak small{font-size:18px;color:var(--fg);font-weight:700;margin-left:6px}
 .wkdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:13px;margin:12px 0}
 .wkdays span{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:var(--card);border:1px solid var(--line);font-weight:700}
 .wkdays span.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
 .wkdays span.now{border:2px solid var(--acc)}
-.box2{background:var(--card);border-radius:var(--rp);padding:14px;margin:10px 0}
+.box2{background:var(--card);border-radius:var(--rp);padding:16px;margin:12px 0}
 .heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:4px}
 .heat button{aspect-ratio:1;min-width:0;min-height:0;padding:0;border:0;border-radius:6px;background:var(--soft)}
 .heat .l1{background:var(--h1)}.heat .l2{background:var(--h2)}.heat .l3{background:var(--h3)}.heat .l4{background:var(--h4)}
@@ -112,7 +119,7 @@ button.stat{width:100%;text-align:left}
 #fin b{font-variant-numeric:tabular-nums;font-size:18px;margin-left:6px}
 #fin[hidden],body.rest #fin{display:none}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--soft);border-radius:var(--r);padding:3px;margin:10px 0}
-.seg .pill{border:0;background:none;border-radius:8px;min-height:38px;padding:4px 2px;font-size:14px;color:var(--mut)}
+.seg .pill{border:0;background:none;border-radius:11px;min-height:38px;padding:4px 2px;font-size:14px;color:var(--mut)}
 .seg .pill.on{background:var(--card);color:var(--acc);font-weight:700;box-shadow:0 1px 2px #0002}
 .seg.lite{background:none;padding:0;gap:6px;grid-auto-columns:auto;justify-content:start}
 .seg.lite .pill{border:1px solid var(--line);background:none;min-height:34px;padding:2px 14px;font-size:13px;border-radius:999px;color:var(--mut)}
@@ -123,14 +130,14 @@ button.stat{width:100%;text-align:left}
 .scr .hint{flex:none;align-self:center;margin:0}
 .scr.rt .pill{border-style:dashed}
 .scr.rt .pill:not(.on){background:none}
-.panel{background:var(--card);border-radius:var(--rp);padding:6px 14px 12px;margin:12px 0}
+.panel{background:var(--card);border-radius:var(--rp);padding:8px 16px 14px;margin:14px 0}
 .panel input,.panel select,.panel textarea{background:var(--bg)}
 .panel .big{margin-bottom:0}
 .row.opt{align-items:center;justify-content:space-between}
 .row.opt select{flex:none;min-height:40px}
 label.dt{display:flex;align-items:center;justify-content:space-between;margin:6px 0;color:var(--mut);font-size:13px}
-.hero{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
-.hero div{background:var(--card);border-radius:var(--rp);padding:14px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.hero div{background:var(--card);border-radius:var(--rp);padding:16px}
 .hero small,.hero i{display:block;color:var(--mut);font-size:13px;font-style:normal}
 .hero b{display:block;font:900 26px/1.2 var(--serif);color:var(--acc);font-variant-numeric:tabular-nums;margin:2px 0}
 </style>
@@ -366,7 +373,7 @@ function recView(){
       const id=saved?'s'+i:'d'+(i-n),w=saved?x[0]:x.w,r=saved?x[1]:x.r;
       return `<div class="srow${saved?' done':''}"><button class="sn${wu?' wu':''}" data-a="rowwu" data-v="${id}" aria-label="워밍업 표시 바꾸기">${wu?'W':wc}</button><span class="pv">${esc(pv(i))}</span>`
        +`<input type="number" inputmode="decimal" min="0" step="any" data-row="${id}" data-f="w" value="${esc(w)}" aria-label="무게(kg)"><input type="number" inputmode="numeric" min="0" step="1" data-row="${id}" data-f="r" value="${esc(r)}" aria-label="횟수">`
-       +`<button class="ck${saved?' on':''}" data-a="rowck" data-v="${id}" aria-label="${saved?'완료 취소':'세트 완료'}">${saved?'✓':''}</button></div>`;
+       +`<button class="ck${saved?' on':''}${saved&&POPK===D.ex+'|'+D.date+'|'+i?' pop':''}" data-a="rowck" data-v="${id}" aria-label="${saved?'완료 취소':'세트 완료'}">${saved?'✓':''}</button></div>`;
     };
     h+=`<div class="panel"><div class="shead"><span>세트</span><span>이전</span><span>${bw?'+kg':'kg'}</span><span>횟수</span><span>완료</span></div>`
      +sv.map((x,i)=>row(x,i,true)).join('')+D.rows.map((x,j)=>row(x,n+j,false)).join('')
@@ -492,7 +499,7 @@ function sumView(){
   const title=S2.mode==='w'?md(a)+' ~ '+md(b):a.slice(0,4)+'년 '+(+a.slice(5,7))+'월';
   return pills([['w','주간'],['m','월간']],S2.mode,'sm')
    +`<div class="calhead"><button data-a="sprev" aria-label="이전">◀</button><b>${esc(title)}${S2.off===0?' (이번)':''}</b><button data-a="snext" aria-label="다음"${S2.off>=0?' disabled':''}>▶</button></div>`
-   +`<div class="hero"><div><small>운동한 날</small><b>${s.d}일</b><i>${esc(dl(s.d,p.d,'일'))}</i></div><div><small>총 볼륨</small><b>${Math.round(s.vol).toLocaleString()}kg</b><i>${esc(dl(Math.round(s.vol),Math.round(p.vol),'kg'))}</i></div></div>`
+   +`<div class="hero"><div><small>운동한 날</small><b><span data-cu="hd" data-n="${s.d}">${s.d}</span>일</b><i>${esc(dl(s.d,p.d,'일'))}</i></div><div><small>총 볼륨</small><b><span data-cu="hv" data-n="${Math.round(s.vol)}" data-loc="1">${Math.round(s.vol).toLocaleString()}</span>kg</b><i>${esc(dl(Math.round(s.vol),Math.round(p.vol),'kg'))}</i></div></div>`
    +stat('헬스 세트',s.sets+'세트',dl(s.sets,p.sets,'세트'))
    +stat('유산소',(+s.km.toFixed(1))+'km · '+Math.round(s.min)+'분',dl(s.km,p.km,'km'))+stat('크로스핏',s.wod+'회',dl(s.wod,p.wod,'회'))+partsHtml(s);
 }
@@ -559,7 +566,7 @@ function chartView(){
 function homeView(){
   const mine=viewing===me,sk=streaks(),c=dayCount(),td=todayStr();
   const mon=new Date();mon.setHours(12,0,0,0);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
-  let h=`<div class="streak" role="status">${sk.cur}<small>일 연속</small></div><p class="hint">최장 ${sk.best}일 · 주 3일 이상 운동한 주 ${sk.weeks}주 연속</p>`;
+  let h=`<div class="streak" role="status"><span data-cu="streak" data-n="${sk.cur}">${sk.cur}</span><small>일 연속</small></div><p class="hint">최장 ${sk.best}일 · 주 3일 이상 운동한 주 ${sk.weeks}주 연속</p>`;
   h+='<div class="wkdays" role="group" aria-label="이번 주">'+[...'월화수목금토일'].map((n,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);const k=fd(d);return `<span class="${c[k]?'on':''}${k===td?' now':''}">${n}</span>`}).join('')+'</div>';
   let hm='';
   for(let w=0;w<12;w++)for(let i=0;i<7;i++){
@@ -609,6 +616,7 @@ function render(force){
   let body;try{body=TAB==='home'?homeView():TAB==='rec'?recView():TAB==='stats'?statsView():friendsView()}catch(e){body='<p class="hint">표시할 수 없는 기록이 있어요</p>'}
   $('#app').innerHTML=(mine?'':`<div class="row"><p class="hint" style="flex:1;margin:0">${esc(nameOf(viewing))} 님의 기록 (보기 전용)</p><button data-a="view" data-v="${esc(me)}">내 기록으로</button></div>`)+body;
   document.querySelectorAll('textarea').forEach(grow);
+  countUps();
   document.querySelectorAll('.scr').forEach(r=>{const o=r.querySelector('.pill.on');if(o)r.scrollLeft=o.offsetLeft-(r.clientWidth-o.offsetWidth)/2});
   $('header h1').textContent=TAB==='home'?'운동 기록':({rec:'기록',stats:'통계',friends:'친구'})[TAB];
   const live=TAB==='rec'&&mine&&sessLive();$('#fin').hidden=!live;if(live)tickSess();
@@ -618,7 +626,18 @@ function render(force){
 function grow(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(dirty&&!(a&&a.closest&&a.closest('#app')&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))render()},60));
 
-function toast(t,ms){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms||2200)}
+function toast(t,ms){const e=$('#toast'),d=ms||2200;e.textContent=t;e.classList.remove('out');e.hidden=false;clearTimeout(toast.t);clearTimeout(toast.u);toast.u=setTimeout(()=>e.classList.add('out'),d-200);toast.t=setTimeout(()=>e.hidden=true,d)}
+// 숫자 올라가기: 처음 보이거나 값이 바뀔 때만 이전 값(처음엔 0)에서 새 값까지 올라감. 움직임 줄이기 설정이면 바로 표시
+const SHOWN={},fmtN=(el,v)=>el.textContent=el.dataset.loc?Math.round(v).toLocaleString():Math.round(v);
+function countUps(){
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  document.querySelectorAll('[data-cu]').forEach(el=>{
+    const k=el.dataset.cu,to=+el.dataset.n,from=SHOWN[k]||0;SHOWN[k]=to;
+    if(still||from===to)return;
+    const t0=performance.now(),run=t=>{const q=Math.min(1,(t-t0)/700);fmtN(el,from+(to-from)*(1-Math.pow(1-q,3)));if(q<1&&el.isConnected)requestAnimationFrame(run)};
+    fmtN(el,from);requestAnimationFrame(run);
+  });
+}
 
 // ---------- 저장 동작 ----------
 async function put(e){
@@ -706,6 +725,7 @@ function buildRows(){
   if(!D.rows.length){const l=sv[sv.length-1]||(p&&p.sets[p.sets.length-1]);D.rows=[{w:l?l[0]:'',r:l?l[1]:'',wu:false}]}
   D.rkey=D.ex+'|'+D.date;
 }
+let POPK=''; // 방금 체크한 줄(종목|날짜|번호): 이 줄만 팝 효과
 async function rowCheck(id){
   if(viewing!==me)return;
   const i=+id.slice(1),cur=entries.find(e=>e.id===liftId(D.date,D.ex));
@@ -720,6 +740,7 @@ async function rowCheck(id){
   const bwr=BW.has(D.ex)&&!(w>0),pr=!x.wu&&(bwr?prReps(D.ex,r):prLift(D.ex,w)),st=x.wu?[w,r,1]:[w,r];
   D.rows.splice(i,1);if(!D.rows.length)D.rows.push({w:st[0],r:st[1],wu:false});
   if(D.date===todayStr()&&!entries.some(e=>e.id===todayStr()+'_session'))sessStart();
+  POPK=D.ex+'|'+D.date+'|'+(cur?cur.sets.length:0);setTimeout(()=>POPK='',700);
   await put(cur?{...cur,sets:[...cur.sets,st]}:{id:liftId(D.date,D.ex),t:'lift',date:D.date,ex:D.ex,sets:[st],ts:Date.now()});
   startRest();if(pr)toast('새 기록! '+EX[D.ex]+' '+(bwr?r+'회':w+'kg'),4000);
 }
