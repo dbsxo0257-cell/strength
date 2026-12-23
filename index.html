@@ -44,7 +44,7 @@ label{display:block;margin:8px 0}
 .card span{color:var(--mut);font-size:14px;margin-left:auto;text-align:right;word-break:keep-all}
 .setbtn{flex:1;text-align:left;background:none;border:none;padding:8px 0;min-height:44px}
 .sets li .row{flex:1;margin:0}
-.x{min-height:44px;padding:2px 12px;background:none;border:none;color:var(--mut)}
+.x{min-height:44px;min-width:44px;padding:2px 12px;background:none;border:none;color:var(--mut)}
 .x.ask{color:var(--warn);font-weight:500}
 h3{font-size:14px;color:var(--mut);margin:24px 0 8px;font-family:var(--serif)}
 svg{width:100%;height:auto;display:block;background:var(--card);border-radius:var(--rp)}
@@ -184,6 +184,8 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 small{font-size:12px}
 h1,h3,b{font-weight:700}
 .calhead button{min-width:44px}
+#tm button{white-space:nowrap}
+@media (max-width:359px){main,#note{padding:0 8px}header{padding:16px 8px 0}.wkdays,.cal{gap:2px}#tm{padding:12px 8px;gap:4px}#tmt{min-width:64px}}
 #ssc{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}#ssc .pill{padding:0;min-width:0}#ssc:empty{display:none}
 .mvt{width:100%;margin:12px 0 0}
 .wkdays{gap:4px}
