@@ -77,7 +77,7 @@ button.stat:active,.srow .sn:active{transform:scale(.98)}
 .ck.pop{animation:pop .32s cubic-bezier(.34,1.56,.64,1)}
 @keyframes pop{from{transform:scale(.55)}to{transform:scale(1)}}
 @keyframes snack{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
-body{overflow-x:clip;touch-action:pan-y pinch-zoom}body.pdrag>header,body.pdrag>main{transform:translateX(var(--px))}body:not(.pdrag)>header,body:not(.pdrag)>main{transition:transform .2s cubic-bezier(.2,.9,.3,1)}body.in-r>header,body.in-r>main{animation:wkr .26s cubic-bezier(.2,.9,.3,1)}body.in-l>header,body.in-l>main{animation:wkl .26s cubic-bezier(.2,.9,.3,1)}
+body{overflow-x:clip;touch-action:pan-y pinch-zoom}body.pdrag>header,body.pdrag>#note,body.pdrag>main,body.psnap>header,body.psnap>#note,body.psnap>main{transform:translateX(var(--px))}body.psnap>header,body.psnap>#note,body.psnap>main,body.psnap>#peek{transition:transform .22s cubic-bezier(.2,.9,.3,1)}#peek{position:fixed;inset:0;z-index:2;overflow:hidden;background:var(--bg);pointer-events:none;transform:translateX(calc(var(--px) + var(--side)))}body.in-r>header,body.in-r>main{animation:wkr .26s cubic-bezier(.2,.9,.3,1)}body.in-l>header,body.in-l>main{animation:wkl .26s cubic-bezier(.2,.9,.3,1)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #tm{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:6;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--acc);color:var(--accfg);padding:12px}
 #tm[hidden],#ov[hidden],#lg[hidden],#note[hidden],#toast[hidden],#sb[hidden],body.rest #sb{display:none}
@@ -805,6 +805,11 @@ function friendsView(){
   return h;
 }
 
+const titleOf=t=>({home:'운동 기록',rec:'기록',stats:'통계',friends:'친구'})[t];
+function appHTML(t){
+  let body;try{body=t==='home'?homeView():t==='rec'?recView():t==='stats'?statsView():friendsView()}catch(e){body='<p class="hint">표시할 수 없는 기록이 있어요</p>'}
+  return (viewing===me?'':`<div class="row"><p class="hint" style="flex:1;margin:0">${esc(nameOf(viewing))} 님의 기록 (보기 전용)</p><button data-a="view" data-v="${esc(me)}">내 기록으로</button></div>`)+body;
+}
 function render(force){
   syncCustom();
   const a=document.activeElement;
@@ -814,12 +819,11 @@ function render(force){
   const tabs=[['home','홈'],...(mine?[['rec','기록']]:[]),['stats','통계'],...(ST&&ST.shared?[['friends','친구']]:[])];
   if(!tabs.some(t=>t[0]===TAB))TAB='home';
   $('#bar').innerHTML=tabs.map(([k,n])=>`<button data-a="tab" data-v="${k}"${k===TAB?' aria-current="page"':''}>${ic(k)}${n}</button>`).join('');
-  let body;try{body=TAB==='home'?homeView():TAB==='rec'?recView():TAB==='stats'?statsView():friendsView()}catch(e){body='<p class="hint">표시할 수 없는 기록이 있어요</p>'}
-  $('#app').innerHTML=(mine?'':`<div class="row"><p class="hint" style="flex:1;margin:0">${esc(nameOf(viewing))} 님의 기록 (보기 전용)</p><button data-a="view" data-v="${esc(me)}">내 기록으로</button></div>`)+body;
+  $('#app').innerHTML=appHTML(TAB);
   document.querySelectorAll('textarea').forEach(grow);
   countUps();
   document.querySelectorAll('.scr').forEach(r=>{const o=r.querySelector('.pill.on');if(o)r.scrollLeft=o.offsetLeft-(r.clientWidth-o.offsetWidth)/2});
-  $('header h1').textContent=TAB==='home'?'운동 기록':({rec:'기록',stats:'통계',friends:'친구'})[TAB];
+  $('header h1').textContent=titleOf(TAB);
   const live=TAB==='rec'&&mine&&sessLive();$('#fin').hidden=!live;if(live)tickSess();
   const sb=$('#sb');sb.hidden=!(TAB==='home'&&mine&&H.sel!==todayStr());if(!sb.innerHTML)sb.innerHTML='<button class="big" data-a="start">오늘 운동 시작</button>';
 }
@@ -1068,10 +1072,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]')
 const tabIds=()=>[...$('#bar').children].map(b=>b.dataset.v);
 const canPage=(T,x)=>{if(x<24||x>innerWidth-24||T.closest('#ss,#lg,#ov,#tm,#sb,#fin,input,textarea,select'))return false;for(let n=T;n&&n!==document.body;n=n.parentElement)if(n.scrollWidth>n.clientWidth+1&&/auto|scroll/.test(getComputedStyle(n).overflowX))return false;return true};
 // 손가락 1:1 밀기: 세트 줄(왼쪽으로 밀면 삭제 버튼)과 주간 띠(좌우로 밀면 지난주/다음주). 따라 움직이다 떼면 속도까지 더해 어디로 갈지 정함
-let G=null;const SWMAX=80;
+let G=null,BUSY=false;const SWMAX=80;
+const unpeek=()=>{const k=document.getElementById('peek');if(k)k.remove()};
+const peek=(to,side)=>{ // 옆 탭을 화면 밖에 미리 그려 손가락을 따라 함께 움직임
+  let k=document.getElementById('peek');if(k&&k.dataset.to===to)return;unpeek();if(!to)return;
+  k=document.createElement('div');k.id='peek';k.dataset.to=to;k.inert=true;k.style.setProperty('--side',side);
+  k.innerHTML=`<header><h1>${titleOf(to)}</h1></header>${$('#note').outerHTML}<main>${appHTML(to)}</main>`;
+  document.body.append(k);k.querySelectorAll('textarea').forEach(grow);
+};
 document.addEventListener('touchstart',e=>{
   const T=e.target.closest?e.target:null,r=T&&T.closest('.srow'),w=!r&&T&&T.closest('.wkwrap'),t=e.touches[0];
-  G=r||w||(T&&e.touches.length===1&&canPage(T,t.clientX))?{k:r?'r':w?'w':'p',el:r||w||document.body,x:t.clientX,y:t.clientY,px:t.clientX,pt:e.timeStamp,v:0,lock:0,cur:0,base:r&&r.classList.contains('sw')?-SWMAX:0}:null;
+  G=!BUSY&&(r||w||(T&&e.touches.length===1&&canPage(T,t.clientX)))?{k:r?'r':w?'w':'p',el:r||w||document.body,x:t.clientX,y:t.clientY,px:t.clientX,pt:e.timeStamp,v:0,lock:0,cur:0,base:r&&r.classList.contains('sw')?-SWMAX:0}:null;
 },{passive:true});
 document.addEventListener('touchmove',e=>{
   if(!G)return;const t=e.touches[0],dx=t.clientX-G.x,dy=t.clientY-G.y;
@@ -1084,7 +1095,7 @@ document.addEventListener('touchmove',e=>{
   const dt=e.timeStamp-G.pt;if(dt>0)G.v=(t.clientX-G.px)/dt;G.px=t.clientX;G.pt=e.timeStamp;
   let x=G.base+dx;
   if(G.k==='r'){x=Math.max(-SWMAX*1.25,Math.min(0,x));G.el.querySelector('.si').style.transform=`translateX(${x}px)`}
-  else if(G.k==='p'){const o=tabIds(),i=o.indexOf(TAB);if(!o[x<0?i+1:i-1])x*=.25;G.el.style.setProperty('--px',x+'px')} // 끝 탭에서는 살짝만 당겨짐
+  else if(G.k==='p'){const o=tabIds(),to=o[o.indexOf(TAB)+(x<0?1:-1)];if(!to)x*=.25;peek(to,x<0?'100%':'-100%');G.el.style.setProperty('--px',x+'px')} // 끝 탭에서는 살짝만 당겨짐
   else G.el.style.setProperty('--dx',x+'px');
   G.cur=x;
 },{passive:true});
@@ -1093,8 +1104,9 @@ const gEnd=(cancel,ts)=>{
   g.el.classList.remove('drag','pdrag');
   const pr=g.cur+(ts-g.pt>80?0:g.v)*140; // 떼는 순간의 속도(멈춘 뒤 떼면 0)로 140ms 더 갔을 때의 위치
   if(g.k==='p'){
-    g.el.style.removeProperty('--px');
-    const o=tabIds(),to=o[o.indexOf(TAB)+(pr<0?1:-1)];if(!cancel&&Math.abs(pr)>80&&to)act('tab',to);
+    const o=tabIds(),to=o[o.indexOf(TAB)+(g.cur<0?1:-1)],go=!cancel&&to&&Math.abs(pr)>80&&(pr<0)===(g.cur<0),from=TAB;
+    BUSY=true;g.el.classList.add('psnap');g.el.style.setProperty('--px',go?(g.cur<0?-1:1)*innerWidth+'px':'0px');
+    setTimeout(()=>{BUSY=false;g.el.classList.remove('psnap','in-r','in-l');g.el.style.removeProperty('--px');unpeek();if(go&&TAB===from){TAB=to;D.delId=null;render(true);scrollTo(0,0)}},230);
   }else if(g.k==='r'){
     const open=!cancel&&pr<-SWMAX/2;
     g.el.querySelector('.si').style.transform=''; // 인라인 값을 지우면 CSS 전환이 지금 위치에서 이어서 움직임
