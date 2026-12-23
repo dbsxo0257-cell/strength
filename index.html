@@ -77,7 +77,7 @@ button.stat:active,.srow .sn:active{transform:scale(.98)}
 .ck.pop{animation:pop .32s cubic-bezier(.34,1.56,.64,1)}
 @keyframes pop{from{transform:scale(.55)}to{transform:scale(1)}}
 @keyframes snack{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
-body{overflow-x:clip}body.in-r>header,body.in-r>main{animation:wkr .26s cubic-bezier(.2,.9,.3,1)}body.in-l>header,body.in-l>main{animation:wkl .26s cubic-bezier(.2,.9,.3,1)}
+body{overflow-x:clip;touch-action:pan-y pinch-zoom}body.pdrag>header,body.pdrag>main{transform:translateX(var(--px))}body:not(.pdrag)>header,body:not(.pdrag)>main{transition:transform .2s cubic-bezier(.2,.9,.3,1)}body.in-r>header,body.in-r>main{animation:wkr .26s cubic-bezier(.2,.9,.3,1)}body.in-l>header,body.in-l>main{animation:wkl .26s cubic-bezier(.2,.9,.3,1)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #tm{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:6;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--acc);color:var(--accfg);padding:12px}
 #tm[hidden],#ov[hidden],#lg[hidden],#note[hidden],#toast[hidden],#sb[hidden],body.rest #sb{display:none}
@@ -1064,31 +1064,38 @@ function act(a,v){
   render(true);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,b.dataset.v)});
+// 화면 빈 곳을 좌우로 밀면 옆 탭. 세트 줄·주간 띠·입력칸·시트·가로 스크롤·화면 가장자리(폰의 뒤로 가기)에서는 안 함
+const tabIds=()=>[...$('#bar').children].map(b=>b.dataset.v);
+const canPage=(T,x)=>{if(x<24||x>innerWidth-24||T.closest('#ss,#lg,#ov,#tm,#sb,#fin,input,textarea,select'))return false;for(let n=T;n&&n!==document.body;n=n.parentElement)if(n.scrollWidth>n.clientWidth+1&&/auto|scroll/.test(getComputedStyle(n).overflowX))return false;return true};
 // 손가락 1:1 밀기: 세트 줄(왼쪽으로 밀면 삭제 버튼)과 주간 띠(좌우로 밀면 지난주/다음주). 따라 움직이다 떼면 속도까지 더해 어디로 갈지 정함
 let G=null;const SWMAX=80;
 document.addEventListener('touchstart',e=>{
   const T=e.target.closest?e.target:null,r=T&&T.closest('.srow'),w=!r&&T&&T.closest('.wkwrap'),t=e.touches[0];
-  G=r||w?{k:r?'r':'w',el:r||w,x:t.clientX,y:t.clientY,px:t.clientX,pt:e.timeStamp,v:0,lock:0,cur:0,base:r&&r.classList.contains('sw')?-SWMAX:0}:null;
+  G=r||w||(T&&e.touches.length===1&&canPage(T,t.clientX))?{k:r?'r':w?'w':'p',el:r||w||document.body,x:t.clientX,y:t.clientY,px:t.clientX,pt:e.timeStamp,v:0,lock:0,cur:0,base:r&&r.classList.contains('sw')?-SWMAX:0}:null;
 },{passive:true});
 document.addEventListener('touchmove',e=>{
   if(!G)return;const t=e.touches[0],dx=t.clientX-G.x,dy=t.clientY-G.y;
   if(!G.lock){
     if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
     G.lock=Math.abs(dx)>Math.abs(dy)*1.5?1:-1;
-    if(G.lock===1){G.el.classList.add('drag');if(G.k==='r')document.querySelectorAll('.srow.sw').forEach(r=>{if(r!==G.el)r.classList.remove('sw')})}
+    if(G.lock===1){G.el.classList.add(G.k==='p'?'pdrag':'drag');if(G.k==='r')document.querySelectorAll('.srow.sw').forEach(r=>{if(r!==G.el)r.classList.remove('sw')})}
   }
   if(G.lock!==1)return;
   const dt=e.timeStamp-G.pt;if(dt>0)G.v=(t.clientX-G.px)/dt;G.px=t.clientX;G.pt=e.timeStamp;
   let x=G.base+dx;
   if(G.k==='r'){x=Math.max(-SWMAX*1.25,Math.min(0,x));G.el.querySelector('.si').style.transform=`translateX(${x}px)`}
+  else if(G.k==='p'){const o=tabIds(),i=o.indexOf(TAB);if(!o[x<0?i+1:i-1])x*=.25;G.el.style.setProperty('--px',x+'px')} // 끝 탭에서는 살짝만 당겨짐
   else G.el.style.setProperty('--dx',x+'px');
   G.cur=x;
 },{passive:true});
 const gEnd=(cancel,ts)=>{
   const g=G;G=null;if(!g||g.lock!==1)return;
-  g.el.classList.remove('drag');
+  g.el.classList.remove('drag','pdrag');
   const pr=g.cur+(ts-g.pt>80?0:g.v)*140; // 떼는 순간의 속도(멈춘 뒤 떼면 0)로 140ms 더 갔을 때의 위치
-  if(g.k==='r'){
+  if(g.k==='p'){
+    g.el.style.removeProperty('--px');
+    const o=tabIds(),to=o[o.indexOf(TAB)+(pr<0?1:-1)];if(!cancel&&Math.abs(pr)>80&&to)act('tab',to);
+  }else if(g.k==='r'){
     const open=!cancel&&pr<-SWMAX/2;
     g.el.querySelector('.si').style.transform=''; // 인라인 값을 지우면 CSS 전환이 지금 위치에서 이어서 움직임
     g.el.classList.toggle('sw',open);D.sw=open?g.el.dataset.rid:'';
