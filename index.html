@@ -62,6 +62,7 @@ svg .pr{fill:none;stroke:var(--warn);stroke-width:2}
 .day.sel.w::after{background:var(--accfg)}
 .stat small{color:var(--mut);display:block}
 .stat b{white-space:nowrap}
+.poke{justify-content:space-between;margin:0;padding:6px 2px;border-bottom:1px solid var(--line)}
 .card.memo span{white-space:pre-wrap}
 .part{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;margin:8px 0;font-size:14px}
 .part b{font-weight:500;color:var(--mut);white-space:nowrap;font-size:13px}
@@ -391,7 +392,7 @@ function mvText(e){ // 크로스핏 동작별 중량·개수. 친구 기록일 �
 function eName(e){if(e.t==='memo')return '메모';if(e.t==='session')return '운동 시간';return e.t==='cf'?cfName(e)+(mvText(e)?' ('+mvText(e)+')':''):(EX[e.ex]||e.ex)}
 function resText(e){
   if(e.t==='memo')return String(e.text||'');
-  if(e.t==='session')return durTxt(+e.min||0);
+  if(e.t==='session')return durTxt(+e.min||0)+(span(e)?' ('+span(e)+')':'');
   if(e.t==='lift')return e.sets.map(s=>(s[2]?'웜업 ':'')+(+s[0]>0?s[0]:BW.has(e.ex)?'맨몸':s[0])+'×'+s[1]).join(' · ');
   if(e.t==='cardio'){const p=e.dist>0&&e.min>0?' ('+mmss(e.min*60/e.dist)+'/km)':'';return(e.dist?e.dist+'km ':'')+(e.min?e.min+'분':'')+p}
   if(e.fmt==='ft')return mmss(e.score);
@@ -727,7 +728,7 @@ function homeView(){
   if(entries.some(e=>e.date===H.sel&&e.t==='cardio'))parts.push('유산소');
   if(entries.some(e=>e.date===H.sel&&e.t==='cf'))parts.push('크로스핏');
   h+=`<div class="box2"><b>${dt.getMonth()+1}월 ${dt.getDate()}일 (${'일월화수목금토'[dt.getDay()]})</b>`
-   +(has?kv('운동 시간',se&&+se.min>0?durTxt(+se.min):'-')+kv('총 볼륨',s.vol>0?Math.round(s.vol).toLocaleString()+'kg':'-')+kv('운동 부위',parts.length?esc(parts.join(' · ')):'-'):'<p class="hint" style="margin:8px 0 0">기록이 없어요</p>');
+   +(has?kv('운동 시간',se&&+se.min>0?durTxt(+se.min):'-')+(se&&span(se)?kv('시작 ~ 끝',span(se)):'')+kv('총 볼륨',s.vol>0?Math.round(s.vol).toLocaleString()+'kg':'-')+kv('운동 부위',parts.length?esc(parts.join(' · ')):'-'):'<p class="hint" style="margin:8px 0 0">기록이 없어요</p>');
   if(mine){const w=MINE['w_'+H.sel],wv=w&&+w.kg>0?w.kg:'';
     h+=`<div class="kv"><span>체중<small>나만 볼 수 있어요</small></span><span class="row" style="gap:6px"><input id="hwt" type="number" inputmode="decimal" min="20" max="300" step="0.1" value="${wv}" placeholder="kg" style="width:84px;text-align:right" aria-label="체중(kg)"><button data-a="hwsave">저장</button></span></div>`
      +`<button class="big" data-a="hgo" data-v="${H.sel}" style="margin-top:12px">${has?'이어서 입력':H.sel===td?'오늘 운동 시작':'이 날짜 운동 입력'}</button>`}
@@ -747,12 +748,48 @@ function statsView(){
   if(!subs.some(x=>x[0]===SUB))SUB='sum';
   return pills(subs,SUB,'sub')+(SUB==='sum'?sumView():SUB==='chart'?chartView():SUB==='cal'?calView():SUB==='list'?listView():weightView());
 }
+// ---------- 휴업 딱지 · 콕 찌르기 (푸시 알림) ----------
+const VAPID='BJTOPj0sUQHqLshHf0QXyrP_c9iglrHnPwVPjphuFph41MCRBVTpjjDu1OYWNOIPNigDxe7gfKHtXWAU8B8Oi5U'; // 공개 키. 비밀 키는 Supabase 함수의 Secrets에만 둔다
+const IDLE_DAYS=4;
+let IDLE={},PUSHON=false;
+const daysSince=d=>Math.round((new Date(todayStr()+'T12:00')-new Date(d+'T12:00'))/864e5);
+async function loadIdle(){
+  if(!ST||!ST.shared)return;
+  await Promise.all(members.filter(m=>m.id!==me&&m.name).map(async m=>{
+    const r=await sb.from('logs').select('d:data->>date').eq('user_id',m.id).in('data->>t',['lift','cardio','cf','session']).lte('data->>date',todayStr()).order('data->>date',{ascending:false}).limit(1);
+    if(!r.error)IDLE[m.id]=r.data[0]?daysSince(r.data[0].d):0;
+  }));
+  try{const reg=await navigator.serviceWorker.getRegistration();PUSHON=!!(reg&&reg.pushManager&&await reg.pushManager.getSubscription())&&Notification.permission==='granted'}catch(e){}
+  render();
+}
+async function pushOn(){
+  if(!('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window))return toast('이 화면에서는 알림을 켤 수 없어요. 아이폰은 홈 화면에 추가한 앱에서 켜 주세요',6000);
+  try{
+    if(await Notification.requestPermission()!=='granted')return toast('알림이 차단돼 있어요. 폰 설정에서 허용해 주세요',5000);
+    const reg=await navigator.serviceWorker.ready;
+    const key=Uint8Array.from(atob(VAPID.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+    const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    const r=await sb.from('push_subs').upsert({endpoint:sub.endpoint,user_id:me,sub:sub.toJSON()});
+    if(r.error)throw r.error;
+    PUSHON=true;toast('알림을 켰어요');render(true);
+  }catch(e){toast('알림 켜기에 실패했어요. 잠시 뒤 다시 해 주세요',4000)}
+}
+// 로그아웃할 때 이 폰의 알림 구독을 지운다 (다음 사람에게 내 알림이 가지 않게)
+async function pushOff(){
+  try{const reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();
+    if(sub){await sb.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe()}}catch(e){}
+}
+const POKE_MSG={sent:'콕! 찔렀어요',already:'오늘은 이미 찔렀어요',nosub:'친구가 아직 알림을 안 켰어요',active:'그새 운동했네요'};
+async function poke(to){
+  try{const r=await sb.functions.invoke('poke',{body:{to}});if(r.error)throw r.error;toast(POKE_MSG[r.data.result]||'찌르기에 실패했어요')}
+  catch(e){toast('찌르기에 실패했어요. 잠시 뒤 다시 해 주세요',4000)}
+}
 function friendsView(){
   const fr=members.filter(m=>m.id!==me&&m.name);
   let h='<p class="hint">친구의 기록은 보기만 할 수 있어요.</p>';
   h+=`<button class="stat" data-a="view" data-v="${esc(me)}"><span>내 기록${viewing===me?'<small>보는 중</small>':''}</span><b>›</b></button>`;
-  h+=fr.length?fr.map(m=>`<button class="stat" data-a="view" data-v="${esc(m.id)}"><span>${esc(m.name)}${viewing===m.id?'<small>보는 중</small>':''}</span><b>›</b></button>`).join(''):'<p class="hint">아직 가입한 친구가 없어요. 앱 주소를 공유하세요.</p>';
-  if(ST&&ST.shared)h+='<h3>내 정보</h3><div class="row"><button data-a="rename">이름 바꾸기</button><button data-a="logout">로그아웃</button></div>';
+  h+=fr.length?fr.map(m=>`<button class="stat" data-a="view" data-v="${esc(m.id)}"><span>${esc(m.name)}${viewing===m.id?'<small>보는 중</small>':''}</span><b>›</b></button>`+(IDLE[m.id]>=IDLE_DAYS?`<div class="row poke"><span>😴 ${IDLE[m.id]}일째 휴업</span><button data-a="poke" data-v="${esc(m.id)}" aria-label="${esc(m.name)} 콕 찌르기">콕 👉</button></div>`:'')).join(''):'<p class="hint">아직 가입한 친구가 없어요. 앱 주소를 공유하세요.</p>';
+  if(ST&&ST.shared)h+='<h3>내 정보</h3><div class="row"><button data-a="pushon">'+(PUSHON?'🔔 알림 켜짐':'🔔 알림 켜기')+'</button><button data-a="rename">이름 바꾸기</button><button data-a="logout">로그아웃</button></div>';
   return h;
 }
 
@@ -820,7 +857,7 @@ function startRoutine(id){
   const r=routines().find(x=>x.id===id);if(!r)return;
   D.rt=id;D.cat='lift';r.items.filter(k=>CAT.lift.includes(k)).forEach(planAdd); // 루틴을 누르면 그 종목들이 순서대로 한꺼번에 추가됨
 }
-async function logout(){try{await sb.auth.signOut()}catch(e){}location.reload()}
+async function logout(){await pushOff();try{await sb.auth.signOut()}catch(e){}location.reload()}
 // 새 기록 판단: 같은 종목에 이전 기록이 있을 때만 (첫 기록은 알리지 않음)
 function prLift(ex,w){
   let mx=0;entries.forEach(e=>{if(e.t==='lift'&&e.ex===ex&&Array.isArray(e.sets))e.sets.forEach(x=>{if(!x[2])mx=Math.max(mx,+x[0]||0)})});
@@ -932,13 +969,16 @@ function sessSave(){try{SESS?localStorage.setItem('wk-sess',JSON.stringify(SESS)
 function sessStart(){if(!sessLive()){SESS={d:todayStr(),s:Date.now()};sessSave()}}
 const hms=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
 const durTxt=m=>m>=60?Math.floor(m/60)+'시간 '+(m%60)+'분':m+'분';
+const clock=t=>new Date(t).toTimeString().slice(0,5);
+const span=e=>+e.start>0&&+e.end>0?clock(+e.start)+' ~ '+clock(+e.end):''; // 시작·끝 시각. 예전 기록에는 없음
 function tickSess(){const s=sessLive(),e=$('#fint');if(s&&e)e.textContent=hms(Date.now()-s.s)}
 setInterval(tickSess,1000);
 async function finish(){
   const s=sessLive();if(!s||viewing!==me)return;
   const min=Math.max(1,Math.round((Date.now()-s.s)/60000)),id=s.d+'_session',cur=entries.find(e=>e.id===id);
   SESS=null;sessSave();closeRest();
-  await put({id,t:'session',date:s.d,min:(cur&&+cur.min||0)+min,ts:Date.now()});
+  const start=cur?+cur.start||0:s.s; // 같은 날 이어서 하면 처음 시작 시각을 유지. 시각 없는 예전 기록에 이어 하면 시각은 남기지 않음
+  await put({id,t:'session',date:s.d,min:(cur&&+cur.min||0)+min,...(start?{start,end:Date.now()}:{}),ts:Date.now()});
   let sets=0,vol=0;entries.forEach(e=>{if(e.t==='lift'&&e.date===s.d&&Array.isArray(e.sets))e.sets.forEach(x=>{if(!x[2]){sets++;vol+=(+x[0]||0)*(+x[1]||0)}})});
   toast('운동 완료! '+durTxt((cur&&+cur.min||0)+min)+' · '+sets+'세트'+(vol?' · '+Math.round(vol).toLocaleString()+'kg':''),5000);
 }
@@ -972,6 +1012,8 @@ function act(a,v){
     case 'xup':moveEx(v,-1);break;
     case 'xdown':moveEx(v,1);break;
     case 'finish':finish();return;
+    case 'poke':poke(v);return;
+    case 'pushon':pushOn();return;
     case 'sub':SUB=v;break;
     case 'view':viewing=v;TAB='home';watch();break;
     case 'start':D.date=todayStr();prefill();loadMemo();sessStart();TAB='rec';break;
@@ -1158,7 +1200,7 @@ let loadMembers=()=>{};
   const onMembers=(list,cache)=>{
     members=list.map(m=>({id:m.id,name:m.name||''}));
     if(ST.shared&&!cache&&!members.some(m=>m.id===me&&m.name)&&$('#ov').hidden)askName();
-    render();
+    render();loadIdle();
   };
   loadMembers=()=>ST.members(onMembers);
   loadMembers();
