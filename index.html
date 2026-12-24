@@ -77,7 +77,7 @@ button.stat:active,.srow .sn:active{transform:scale(.98)}
 .ck.pop{animation:pop .32s cubic-bezier(.34,1.56,.64,1)}
 @keyframes pop{from{transform:scale(.55)}to{transform:scale(1)}}
 @keyframes snack{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
-body{overflow-x:clip;touch-action:pan-y pinch-zoom}body.pdrag>header,body.pdrag>#note,body.pdrag>main,body.psnap>header,body.psnap>#note,body.psnap>main{transform:translateX(var(--px))}body.psnap>header,body.psnap>#note,body.psnap>main,body.psnap>#peek{transition:transform .22s cubic-bezier(.2,.9,.3,1)}#peek{position:fixed;inset:0;z-index:2;overflow:hidden;background:var(--bg);pointer-events:none;transform:translateX(calc(var(--px) + var(--side)))}body.in-r>header,body.in-r>main{animation:wkr .26s cubic-bezier(.2,.9,.3,1)}body.in-l>header,body.in-l>main{animation:wkl .26s cubic-bezier(.2,.9,.3,1)}
+body{overflow-x:clip;touch-action:pan-y pinch-zoom}body.pdrag>header,body.pdrag>#note,body.pdrag>main,body.pdrag>#sb,body.pdrag>#fin,body.psnap>header,body.psnap>#note,body.psnap>main,body.psnap>#sb,body.psnap>#fin{transform:translateX(var(--px))}body.psnap>header,body.psnap>#note,body.psnap>main,body.psnap>#sb,body.psnap>#fin,body.psnap>#peek{transition:transform .22s cubic-bezier(.2,.9,.3,1)}#peek{position:fixed;inset:0;z-index:2;overflow:hidden;background:var(--bg);pointer-events:none;transform:translateX(calc(var(--px) + var(--side)))}#sb.rise,#fin.rise,#tm{animation:barup .24s cubic-bezier(.2,.9,.3,1)}#tm.closing{animation:bardn .2s cubic-bezier(.4,0,1,1) forwards}@keyframes barup{from{transform:translateY(100%);opacity:0}}@keyframes bardn{to{transform:translateY(100%);opacity:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #tm{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:6;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--acc);color:var(--accfg);padding:12px}
 #tm[hidden],#ov[hidden],#lg[hidden],#note[hidden],#toast[hidden],#sb[hidden],body.rest #sb{display:none}
@@ -97,7 +97,7 @@ label.filebtn{display:inline-flex;align-items:center;margin:0;background:var(--c
 .ssg{color:var(--mut);font-size:14px;font-weight:500;padding:12px 4px 4px}
 .ssi{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;border-radius:var(--r);background:none;padding:12px 12px;min-height:48px;font-size:16px}
 .ssi.on{background:var(--soft);color:var(--acc);font-weight:700}.ssi.on::after{content:'✓'}
-@keyframes ssup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes ssup{from{transform:translateY(100%)}}
 select{pointer-events:none} /* 기기 기본 선택 팝업 대신 아래 시트(#ss)를 씀. 눌림은 좌표로 찾음 */
 #toast{position:fixed;z-index:9;left:14px;right:14px;max-width:532px;margin:0 auto;bottom:140px;background:var(--fg);color:var(--bg);padding:12px 16px;border-radius:var(--r);font-size:14px;font-weight:500;animation:snack .26s cubic-bezier(.2,.9,.3,1)}
 #toast.out{opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s}
@@ -112,15 +112,15 @@ svg.ic{width:22px;height:22px;background:none;fill:none;stroke:currentColor;stro
 .wkwrap{touch-action:pan-y;margin:12px -8px;padding:4px 8px;overflow-x:clip}
 .wkdays,.wkhead b{transform:translateX(var(--dx,0px))}
 .wkwrap:not(.drag) .wkdays,.wkwrap:not(.drag) .wkhead b{transition:transform .2s cubic-bezier(.2,.9,.3,1)}
-.wkwrap.in-r .wkdays,.wkwrap.in-r .wkhead b{animation:wkr .26s cubic-bezier(.2,.9,.3,1)}.wkwrap.in-l .wkdays,.wkwrap.in-l .wkhead b{animation:wkl .26s cubic-bezier(.2,.9,.3,1)}
-@keyframes wkr{from{transform:translateX(48px);opacity:0}}@keyframes wkl{from{transform:translateX(-48px);opacity:0}}
-.wkhead{justify-content:space-between;margin:0 0 8px}.wkhead b{flex:1;text-align:center}.wkhead button{min-height:44px;padding:8px 16px}
+.wkwrap.in-r .wkdays,.wkwrap.in-r .wkhead b{animation:wkr .22s cubic-bezier(.2,.9,.3,1)}.wkwrap.in-l .wkdays,.wkwrap.in-l .wkhead b{animation:wkl .22s cubic-bezier(.2,.9,.3,1)}
+@keyframes wkr{from{transform:translateX(100%)}}@keyframes wkl{from{transform:translateX(-100%)}}
+.wkhead{justify-content:space-between;margin:0 0 8px}.wkhead b{flex:1;text-align:center}.wkhead button{position:relative;z-index:1}.wkhead button{min-height:44px;padding:8px 16px}
 .wkdays{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;text-align:center;font-size:16px;font-weight:700}
 .wkdays button{aspect-ratio:1;min-height:0;min-width:0;padding:0;display:grid;place-content:center;gap:1px;border-radius:50%;line-height:1.1;font-weight:700}
 .wkdays small{font-size:12px;font-weight:500;color:var(--mut)}
-.wkdays .on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}.wkdays .on small{color:var(--accfg)}
+.wkdays .on{background:var(--soft);border-color:var(--h2)}
 .wkdays .now{border:2px solid var(--acc)}
-.wkdays .sel{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--fg)}
+.wkdays .sel{background:var(--acc);color:var(--accfg);border-color:var(--acc)}.wkdays .sel small{color:var(--accfg)}
 .box2{background:var(--card);border-radius:var(--rp);padding:16px;margin:12px 0}
 .kv{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:12px 0;margin-top:8px}
 .kv small{display:block;color:var(--mut);font-size:12px;font-weight:400}
@@ -218,7 +218,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const num=v=>{const n=parseFloat(v);return isFinite(n)&&n>0?n:0};
 const todayStr=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
-const md=d=>String(d).slice(5).replace('-','/');
+const md=d=>+String(d).slice(5,7)+'월 '+(+String(d).slice(8,10))+'일';
 const kd=d=>{const x=new Date(d+'T12:00');return isNaN(x)?String(d):(x.getFullYear()===new Date().getFullYear()?'':x.getFullYear()+'년 ')+(x.getMonth()+1)+'월 '+x.getDate()+'일 ('+'일월화수목금토'[x.getDay()]+')'};
 const monOf=off=>{const m=new Date();m.setHours(12,0,0,0);m.setDate(m.getDate()-((m.getDay()+6)%7)+off*7);return m}; // off주 뒤(음수=지난주)의 월요일
 const H={off:0,sel:todayStr()}; // 홈: 보고 있는 주(0=이번 주)와 고른 날짜
@@ -660,8 +660,8 @@ function partsHtml(s){
 const stat=(n,v,c)=>`<div class="stat"><span>${n}<small>${esc(c)}</small></span><b>${esc(v)}</b></div>`;
 function sumView(){
   const[a,b]=period(S2.mode,S2.off),[pa,pb]=period(S2.mode,S2.off-1),s=stats(a,b),p=stats(pa,pb),w=S2.mode==='w'?'지난주':'지난달';
-  const dl=(x,y,u)=>{const d=Math.round((x-y)*10)/10;return w+' 대비 '+(d>0?'+':'')+d+u};
-  const title=S2.mode==='w'?md(a)+' ~ '+md(b):a.slice(0,4)+'년 '+(+a.slice(5,7))+'월';
+  const dl=(x,y,u)=>{const d=Math.round((x-y)*10)/10;return w+' 대비 '+(d>0?'+':'')+d.toLocaleString()+u};
+  const title=S2.mode==='w'?md(a)+' ~ '+(a.slice(5,7)===b.slice(5,7)?+b.slice(8)+'일':md(b)):a.slice(0,4)+'년 '+(+a.slice(5,7))+'월';
   return pills([['w','주간'],['m','월간']],S2.mode,'sm')
    +`<div class="calhead"><button data-a="sprev" aria-label="이전">◀</button><b>${esc(title)}${S2.off===0?' (이번)':''}</b><button data-a="snext" aria-label="다음"${S2.off>=0?' disabled':''}>▶</button></div>`
    +`<div class="hero"><div><small>운동한 날</small><b><span data-cu="hd" data-n="${s.d}">${s.d}</span>일</b><i>${esc(dl(s.d,p.d,'일'))}</i></div><div><small>총 볼륨</small><b><span data-cu="hv" data-n="${Math.round(s.vol)}" data-loc="1">${Math.round(s.vol).toLocaleString()}</span>kg</b><i>${esc(dl(Math.round(s.vol),Math.round(p.vol),'kg'))}</i></div></div>`
@@ -824,9 +824,13 @@ function render(force){
   countUps();
   document.querySelectorAll('.scr').forEach(r=>{const o=r.querySelector('.pill.on');if(o)r.scrollLeft=o.offsetLeft-(r.clientWidth-o.offsetWidth)/2});
   $('header h1').textContent=titleOf(TAB);
-  const live=TAB==='rec'&&mine&&sessLive();$('#fin').hidden=!live;if(live)tickSess();
-  const sb=$('#sb');sb.hidden=!(TAB==='home'&&mine&&H.sel!==todayStr());if(!sb.innerHTML)sb.innerHTML='<button class="big" data-a="start">오늘 운동 시작</button>';
+  const bar=barOf(TAB);if(bar==='fin')tickSess();showBar($('#fin'),bar==='fin');showBar($('#sb'),bar==='sb');
 }
+// 탭마다 다른 하단 막대. 화면 넘김 중에는 막대도 화면과 함께 움직이므로, 그때 새로 나타나는 막대는 올라오는 효과를 빼야 두 번 움직이지 않음
+const barOf=t=>viewing!==me?'':t==='rec'&&sessLive()?'fin':t==='home'&&H.sel!==todayStr()?'sb':'';
+const SB_HTML='<button class="big" data-a="start">오늘 운동 시작</button>';
+let SLID=false;
+function showBar(el,on){if(el.id==='sb'&&!el.innerHTML)el.innerHTML=SB_HTML;if(on&&el.hidden&&!SLID){el.classList.add('rise');el.onanimationend=()=>el.classList.remove('rise')}el.hidden=!on}
 // 메모칸: 처음 2줄, 글이 길어지면 아래로 늘어남 (직접 크기 조절은 막음)
 function grow(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(dirty&&!(a&&a.closest&&a.closest('#app')&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))render()},60));
@@ -1004,7 +1008,10 @@ function act(a,v){
   if(a!=='exdel'&&a!=='xup'&&a!=='xdown')D.xm=''; // 종목 메뉴는 위로·아래로·삭제 외의 동작을 하면 닫힘
   D.sw=''; // 밀어서 연 삭제 버튼도 닫힘
   switch(a){
-    case 'tab':{const o=[...$('#bar').children].map(b=>b.dataset.v),d=o.indexOf(v)-o.indexOf(TAB),c=document.body.classList;c.remove('in-r','in-l');if(d){void document.body.offsetWidth;c.add(d>0?'in-r':'in-l')}TAB=v;break;}
+    case 'tab':
+      flushSlide();
+      if(v!==TAB){const o=tabIds();if(!still()){slideTo(v,o.indexOf(v)>o.indexOf(TAB)?1:-1,0);return}TAB=v}
+      break;
     case 'cat':D.cat=v;if(v==='cardio'&&!CAT.cardio.includes(D.ex))D.ex=CAT.cardio[0];if(v!=='lift')prefill();break;
     case 'ex':D.ex=v;prefill();break; // 유산소 종목 선택
     case 'xadd':xAddSheet();return;
@@ -1067,17 +1074,39 @@ function act(a,v){
   if(a!=='del')D.delId=null;
   render(true);
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,b.dataset.v)});
+let weekT=0,weekEnd=null;
+function weekGo(v){ // 지금 주를 끝까지 내보낸 뒤 새 주를 그림. 연달아 누르면 앞의 것을 바로 끝냄
+  if(weekEnd){clearTimeout(weekT);weekEnd()}
+  const w=$('.wkwrap');if(!w||still())return act('hweek',v);
+  w.classList.remove('drag','in-r','in-l');w.style.setProperty('--dx',-v*w.offsetWidth+'px');
+  weekEnd=()=>{weekEnd=null;act('hweek',v)};weekT=setTimeout(weekEnd,200);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;b.dataset.a==='hweek'?weekGo(b.dataset.v):act(b.dataset.a,b.dataset.v)});
 // 화면 빈 곳을 좌우로 밀면 옆 탭. 세트 줄·주간 띠·입력칸·시트·가로 스크롤·화면 가장자리(폰의 뒤로 가기)에서는 안 함
 const tabIds=()=>[...$('#bar').children].map(b=>b.dataset.v);
 const canPage=(T,x)=>{if(x<24||x>innerWidth-24||T.closest('#ss,#lg,#ov,#tm,#sb,#fin,input,textarea,select'))return false;for(let n=T;n&&n!==document.body;n=n.parentElement)if(n.scrollWidth>n.clientWidth+1&&/auto|scroll/.test(getComputedStyle(n).overflowX))return false;return true};
 // 손가락 1:1 밀기: 세트 줄(왼쪽으로 밀면 삭제 버튼)과 주간 띠(좌우로 밀면 지난주/다음주). 따라 움직이다 떼면 속도까지 더해 어디로 갈지 정함
 let G=null,BUSY=false;const SWMAX=80;
 const unpeek=()=>{const k=document.getElementById('peek');if(k)k.remove()};
+const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const unrise=()=>['#sb','#fin'].forEach(i=>$(i).classList.remove('rise')); // 올라오는 효과가 남아 있으면 넘김 이동을 덮어씀
+let slideT=0,slideEnd=null; // 넘어가는 중에 다시 누르면 지금 것을 바로 끝내고 새로 시작
+const flushSlide=()=>{if(slideEnd){clearTimeout(slideT);slideEnd()}};
+// 탭 누르기와 손으로 밀기가 같이 쓰는 넘김. to가 없으면 제자리로 돌아감. dir 1=다음 탭(왼쪽으로 빠짐)
+function slideTo(to,dir,x0){
+  const b=document.body,from=TAB;BUSY=true;unrise();
+  if(to){peek(to,dir>0?'100%':'-100%');document.querySelectorAll('#bar button').forEach(e=>e.toggleAttribute('aria-current',false));const n=$(`#bar button[data-v="${to}"]`);if(n)n.setAttribute('aria-current','page')}
+  b.style.setProperty('--px',x0+'px');b.classList.add('pdrag');void b.offsetWidth;b.classList.remove('pdrag');b.classList.add('psnap');
+  b.style.setProperty('--px',to?-dir*innerWidth+'px':'0px');
+  slideEnd=()=>{slideEnd=null;BUSY=false;b.classList.remove('psnap');b.style.removeProperty('--px');unpeek();if(to&&TAB===from){TAB=to;D.delId=null;SLID=true;render(true);SLID=false;scrollTo(0,0)}};
+  slideT=setTimeout(slideEnd,230);
+}
 const peek=(to,side)=>{ // 옆 탭을 화면 밖에 미리 그려 손가락을 따라 함께 움직임
   let k=document.getElementById('peek');if(k&&k.dataset.to===to)return;unpeek();if(!to)return;
   k=document.createElement('div');k.id='peek';k.dataset.to=to;k.inert=true;k.style.setProperty('--side',side);
   k.innerHTML=`<header><h1>${titleOf(to)}</h1></header>${$('#note').outerHTML}<main>${appHTML(to)}</main>`;
+  const bar=barOf(to);if(bar){if(bar==='fin')tickSess();const c=$('#'+bar).cloneNode(true);c.hidden=false;c.classList.remove('rise');if(bar==='sb')c.innerHTML=SB_HTML;k.append(c)}
+  if(!still())k.querySelectorAll('[data-cu]').forEach(e=>fmtN(e,SHOWN[e.dataset.cu]||0)); // 넘어간 뒤 숫자가 올라가는 시작값과 맞춤
   document.body.append(k);k.querySelectorAll('textarea').forEach(grow);
 };
 document.addEventListener('touchstart',e=>{
@@ -1089,7 +1118,7 @@ document.addEventListener('touchmove',e=>{
   if(!G.lock){
     if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
     G.lock=Math.abs(dx)>Math.abs(dy)*1.5?1:-1;
-    if(G.lock===1){G.el.classList.add(G.k==='p'?'pdrag':'drag');if(G.k==='r')document.querySelectorAll('.srow.sw').forEach(r=>{if(r!==G.el)r.classList.remove('sw')})}
+    if(G.lock===1){G.el.classList.add(G.k==='p'?'pdrag':'drag');if(G.k==='p')unrise();if(G.k==='r')document.querySelectorAll('.srow.sw').forEach(r=>{if(r!==G.el)r.classList.remove('sw')})}
   }
   if(G.lock!==1)return;
   const dt=e.timeStamp-G.pt;if(dt>0)G.v=(t.clientX-G.px)/dt;G.px=t.clientX;G.pt=e.timeStamp;
@@ -1104,16 +1133,14 @@ const gEnd=(cancel,ts)=>{
   g.el.classList.remove('drag','pdrag');
   const pr=g.cur+(ts-g.pt>80?0:g.v)*140; // 떼는 순간의 속도(멈춘 뒤 떼면 0)로 140ms 더 갔을 때의 위치
   if(g.k==='p'){
-    const o=tabIds(),to=o[o.indexOf(TAB)+(g.cur<0?1:-1)],go=!cancel&&to&&Math.abs(pr)>80&&(pr<0)===(g.cur<0),from=TAB;
-    BUSY=true;g.el.classList.add('psnap');g.el.style.setProperty('--px',go?(g.cur<0?-1:1)*innerWidth+'px':'0px');
-    setTimeout(()=>{BUSY=false;g.el.classList.remove('psnap','in-r','in-l');g.el.style.removeProperty('--px');unpeek();if(go&&TAB===from){TAB=to;D.delId=null;render(true);scrollTo(0,0)}},230);
+    const o=tabIds(),to=o[o.indexOf(TAB)+(g.cur<0?1:-1)],go=!cancel&&to&&Math.abs(pr)>80&&(pr<0)===(g.cur<0);
+    slideTo(go?to:null,g.cur<0?1:-1,g.cur);
   }else if(g.k==='r'){
     const open=!cancel&&pr<-SWMAX/2;
     g.el.querySelector('.si').style.transform=''; // 인라인 값을 지우면 CSS 전환이 지금 위치에서 이어서 움직임
     g.el.classList.toggle('sw',open);D.sw=open?g.el.dataset.rid:'';
   }else if(!cancel&&Math.abs(pr)>60){
-    const dir=pr<0?-1:1;g.el.style.setProperty('--dx',dir*g.el.offsetWidth*.5+'px'); // 밀던 방향으로 빠져나가고 새 주가 반대쪽에서 들어옴
-    setTimeout(()=>act('hweek',dir<0?'1':'-1'),150);
+    weekGo(pr<0?'1':'-1');
   }else g.el.style.removeProperty('--dx');
 };
 document.addEventListener('touchend',e=>gEnd(false,e.timeStamp),{passive:true});
@@ -1180,10 +1207,11 @@ async function keepAwake(on){
 function startRest(){
   const s=+D.rest;if(!s)return;
   try{actx=actx||new(self.AudioContext||self.webkitAudioContext)();actx.resume()}catch(e){}
-  T={end:Date.now()+s*1000,done:false};$('#tm').hidden=false;document.body.classList.add('rest');keepAwake(true);runTick();
+  clearTimeout(tmT);$('#tm').classList.remove('closing');T={end:Date.now()+s*1000,done:false};$('#tm').hidden=false;document.body.classList.add('rest');keepAwake(true);runTick();
 }
 function runTick(){clearInterval(tick);tick=setInterval(tt,250);tt()}
-function closeRest(){clearInterval(tick);$('#tm').hidden=true;document.body.classList.remove('rest');T=null;keepAwake(false)}
+let tmT=0;
+function closeRest(){clearInterval(tick);T=null;keepAwake(false);const t=$('#tm');t.classList.add('closing');tmT=setTimeout(()=>{t.hidden=true;t.classList.remove('closing');document.body.classList.remove('rest')},still()?0:200)}
 function tt(){
   if(!T)return;
   const s=Math.ceil((T.end-Date.now())/1000);
