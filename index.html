@@ -132,6 +132,7 @@ button.stat{width:100%;text-align:left}
 .srow .rm{display:none;position:absolute;right:0;top:0;bottom:0;width:76px;min-height:0;padding:0;border:0;border-radius:var(--r);background:#c0392b;color:#fff;font-weight:700}.srow.sw .rm{display:block}
 .exh b.xt{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;padding:0;min-height:44px;display:inline-flex;align-items:center}
 .mvr{display:grid;grid-template-columns:1fr 84px 84px;gap:8px;align-items:center;margin:8px 0}.mvr span{font-weight:500}
+.mvg{margin:16px 0 8px}.mvc{margin:0}
 .xm .row{margin:8px 0 0}.xm .row button{flex:1}.xm p{margin:0}
 .srow.done{background:var(--soft)}
 .srow .pv{font-size:14px;color:var(--mut);text-align:center;white-space:nowrap}
@@ -185,8 +186,8 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 small{font-size:12px}
 h1,h3,b{font-weight:700}
 .calhead button{min-width:44px}
-#tm button{white-space:nowrap}
-@media (max-width:359px){main,#note{padding:0 8px}header{padding:16px 8px 0}.wkdays,.cal{gap:2px}#tm{padding:12px 8px;gap:4px}#tmt{min-width:64px}}
+#tm button{white-space:nowrap;padding:8px;min-width:44px}#tmv{display:grid;place-content:center}#tmv[hidden],#tmv[aria-pressed=true] .off,#tmv[aria-pressed=false] .on{display:none}#tmv svg{pointer-events:none}
+@media (max-width:359px){main,#note{padding:0 8px}header{padding:16px 8px 0}.wkdays,.cal{gap:2px}#tm{padding:12px 8px;gap:4px}#tmt{min-width:64px;font-size:18px}}
 #ssc{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}#ssc .pill{padding:0;min-width:0}#ssc:empty{display:none}
 .mvt{width:100%;margin:12px 0 0}
 .wkdays{gap:4px}
@@ -201,7 +202,7 @@ h1,h3,b{font-weight:700}
 <div id="sb" hidden></div>
 <div id="fin" hidden><span>운동 시간<b id="fint">0:00</b></span><button class="big" data-a="finish">운동 완료</button></div>
 <nav id="bar" aria-label="메뉴"></nav>
-<div id="tm" hidden><button data-t="-10">-10초</button><span id="tmt">0:00</span><button data-t="10">+10초</button><button data-t="x" aria-label="타이머 닫기">닫기</button></div>
+<div id="tm" hidden><button data-t="-10">-10초</button><span id="tmt">0:00</span><button data-t="10">+10초</button><button data-t="v" id="tmv" aria-label="휴식 진동" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="5" width="8" height="14" rx="1.5"/><path class="on" d="M2 8l2 2-2 2 2 2-2 2M22 8l-2 2 2 2-2 2 2 2"/><path class="off" d="M3 3l18 18"/></svg></button><button data-t="x" aria-label="타이머 닫기">닫기</button></div>
 <div id="lg" hidden><div class="box"><p><b>로그인</b><br><span class="hint">친구와 기록을 공유하려면 로그인하세요. 처음이면 닉네임과 비밀번호를 정하고 가입을 누르세요.</span></p>
 <input id="em" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="12" placeholder="닉네임 (한글·영문·숫자 2~12자)" style="width:100%;margin-bottom:8px">
 <input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)" style="width:100%">
@@ -249,11 +250,17 @@ const EX={bench:'벤치프레스',squat:'백스쿼트',dead:'데드리프트',oh
  vup:'브이업',hlr:'행잉 레그 레이즈',
  run:'러닝',bike:'사이클',row:'로잉',swim:'수영',
  burpee:'버피',pullup:'풀업',t2b:'토투바',pushup:'푸시업',hspu:'핸드스탠드 푸시업',mu:'머슬업',boxj:'박스점프',du:'더블언더',kbs:'케틀벨 스윙',wb:'월볼'};
-const CAT={lift:[],cardio:['run','bike','row','swim'],
- cf:['burpee','pullup','t2b','pushup','hspu','mu','boxj','du','kbs','wb','row','snatch','cj','thruster','ohs']};
+// 크로스핏 동작: 필요한 기구별로 묶고, 묶음 안은 쉬운 동작부터 (바꾸려면 여기만 고치면 됨)
+const CFG={
+ '바벨':['dead','clean','cj','snatch','thruster','ohs'],
+ '케틀벨·볼·박스':['kbs','wb','boxj'],
+ '철봉·링':['pullup','t2b','dip','mu'],
+ '맨몸':['airsq','situp','pushup','burpee','hspu'],
+ '유산소':['run','row','du']
+};
+const CAT={lift:[],cardio:['run','bike','row','swim'],cf:Object.values(CFG).flat()};
 const CATN={lift:'헬스',cardio:'유산소',cf:'크로스핏'};
 Object.assign(EX,{situp:'싯업',airsq:'에어스쿼트',clean:'클린',dip:'링 딥스'});
-CAT.cf.push('situp','airsq','clean','dip','run','dead'); // 벤치마크 WOD에 필요한 동작
 // 헬스 종목: 부위별 (사용자가 정한 목록. 바꾸려면 여기만 고치면 됨). 링 딥스(dip)는 크로스핏용으로만 있음
 const LIFT={
  '가슴':['pushup','dips','bench','incbench','dbbench','dbinc','smithinc','chestpress','benchm','incm','cablefly','flym'],
@@ -392,7 +399,8 @@ const exList=ex=>entries.filter(e=>e.ex===ex).sort(byDate);
 const lastLift=(ex,date)=>{const l=exList(ex).filter(e=>e.t==='lift'&&e.date<date);return l[l.length-1]};
 const ftR=e=>+e.rounds>0?+e.rounds:0; // For Time 라운드 수(선택). 라운드가 다르면 다른 WOD로 묶음
 const scOf=e=>typeof e.sc==='string'?e.sc.replace(/\s/g,'').slice(0,40):''; // 횟수 구성(21-15-9 등, 선택). 구성이 다르면 다른 WOD로 묶음
-const cfKey=e=>e.fmt+'|'+(e.fmt==='ft'?(ftR(e)||''):e.cap)+'|'+e.moves.join(',')+(e.bm?'|'+e.bm:'')+(scOf(e)?'|#'+scOf(e):'');
+const mvKey=m=>[...m].sort().join(','); // 동작 순서가 달라도 같은 WOD로 묶음 (목록 순서를 바꿔도 예전 기록과 이어짐)
+const cfKey=e=>e.fmt+'|'+(e.fmt==='ft'?(ftR(e)||''):e.cap)+'|'+mvKey(e.moves)+(e.bm?'|'+e.bm:'')+(scOf(e)?'|#'+scOf(e):'');
 const cfSfx=e=>(e.fmt==='ft'?(ftR(e)?' '+ftR(e)+'라운드':''):' '+e.cap+'분')+(scOf(e)?' '+scOf(e):'');
 const cfName=e=>e.bm&&BM[e.bm]?BM[e.bm].n+' · '+FMT[e.fmt]+cfSfx(e):FMT[e.fmt]+cfSfx(e)+' · '+e.moves.map(k=>EX[k]||k).join('·');
 const nameOf=id=>(members.find(m=>m.id===id)||{}).name||'친구';
@@ -522,7 +530,7 @@ function recView(){
     if(D.bm){const b=BM[D.bm];h+=`<p class="hint">${esc(b.d)}<br>${FMT[b.fmt]}${b.cap?' '+b.cap+'분':''} (무게는 표준 기준이에요)</p>`}
     else{
       h+=pills(Object.entries(FMT),D.fmt,'fmt');
-      h+=`<button class="mvt" data-a="mvopen" aria-expanded="${!!D.mvopen}">동작 고르기${D.moves.length?' ('+D.moves.length+')':''} ${D.mvopen?'▴':'▾'}</button>`+(D.mvopen?'<div class="chips">'+CAT.cf.map(k=>`<button class="pill${D.moves.includes(k)?' on':''}" data-a="mv" data-v="${k}">${EX[k]}</button>`).join('')+'</div>':'');
+      h+=`<button class="mvt" data-a="mvopen" aria-expanded="${!!D.mvopen}">동작 고르기${D.moves.length?' ('+D.moves.length+')':''} ${D.mvopen?'▴':'▾'}</button>`+(D.mvopen?Object.entries(CFG).map(([g,ks])=>`<h3 class="mvg">${g}</h3><div class="chips mvc">${ks.map(k=>`<button class="pill${D.moves.includes(k)?' on':''}" data-a="mv" data-v="${k}" aria-pressed="${D.moves.includes(k)}">${EX[k]}</button>`).join('')}</div>`).join(''):'');
     }
     h+='<div class="panel">';
     const mv=CAT.cf.filter(k=>D.moves.includes(k));
@@ -532,7 +540,7 @@ function recView(){
     else if(D.fmt==='amrap')h+=`<div class="row">${D.bm?'':field('lim','제한(분)')}${field('rounds','라운드','1')}${field('reps','추가 횟수','1')}</div>`;
     else h+=`<div class="row">${D.bm?'':field('lim','총 시간(분)','1')}${field('done','완료한 분(비우면 전부)','1')}</div>`;
     if(mv.length){
-      const key=D.fmt+'|'+(D.fmt==='ft'?(num(D.rounds)>0?num(D.rounds):''):num(D.lim))+'|'+mv.join(',')+(D.bm?'|'+D.bm:'')+(scOf({sc:D.sc})?'|#'+scOf({sc:D.sc}):'');
+      const key=D.fmt+'|'+(D.fmt==='ft'?(num(D.rounds)>0?num(D.rounds):''):num(D.lim))+'|'+mvKey(mv)+(D.bm?'|'+D.bm:'')+(scOf({sc:D.sc})?'|#'+scOf({sc:D.sc}):'');
       const same=entries.filter(e=>e.t==='cf'&&cfKey(e)===key).sort(byDate);
       if(same.length){
         const l=same[same.length-1];let b=same[0];same.forEach(e=>{if(better(e.fmt,e.score,b.score))b=e});
@@ -1211,20 +1219,29 @@ function startRest(){
 }
 function runTick(){clearInterval(tick);tick=setInterval(tt,250);tt()}
 let tmT=0;
+let VIB=true;try{VIB=localStorage.getItem('wk-vib')!=='0'}catch(e){} // 휴식 진동 켜기/끄기 (이 기기에만 저장)
+const buzz=p=>{if(VIB)try{navigator.vibrate(p)}catch(e){}};
+const vibBtn=()=>{const b=$('#tmv');b.hidden=!navigator.vibrate;b.setAttribute('aria-pressed',VIB)}; // 아이폰은 웹 진동이 없어서 버튼을 숨김
+vibBtn();
 function closeRest(){clearInterval(tick);T=null;keepAwake(false);const t=$('#tm');t.classList.add('closing');tmT=setTimeout(()=>{t.hidden=true;t.classList.remove('closing');document.body.classList.remove('rest')},still()?0:200)}
 function tt(){
   if(!T)return;
   const s=Math.ceil((T.end-Date.now())/1000);
-  if(s>0){T.done=false;$('#tmt').textContent=mmss(s);return}
+  if(s>0){
+    T.done=false;$('#tmt').textContent=mmss(s);
+    if(s>10)T.warn=false;else if(!T.warn){T.warn=true;if(s>8)buzz([120,100,120])} // -10초로 건너뛴 경우는 울리지 않음
+    return;
+  }
   clearInterval(tick);$('#tmt').textContent='휴식 끝!';keepAwake(false);
   if(T.done)return;T.done=true;
   try{actx.resume();[0,.3,.6].forEach(o=>{const c=actx.currentTime+o,os=actx.createOscillator(),g=actx.createGain();os.frequency.value=880;g.gain.setValueAtTime(.2,c);g.gain.exponentialRampToValueAtTime(.001,c+.2);os.connect(g);g.connect(actx.destination);os.start(c);os.stop(c+.2)})}catch(e){}
-  try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}
+  buzz([500,150,500]);
   const end=T.end;setTimeout(()=>{if(T&&T.end===end)closeRest()},4000);
 }
 $('#tm').addEventListener('click',e=>{
   const d=e.target.dataset&&e.target.dataset.t;if(!d||!T)return;
   if(d==='x')return closeRest();
+  if(d==='v'){VIB=!VIB;try{localStorage.setItem('wk-vib',VIB?'1':'0')}catch(x){}vibBtn();if(VIB)buzz(120);else navigator.vibrate(0);toast(VIB?'휴식 진동을 켰어요':'휴식 진동을 껐어요');return}
   T.end=Math.max(T.end,Date.now())+d*1000;T.done=false;keepAwake(true);runTick();
 });
 document.addEventListener('visibilitychange',()=>{
